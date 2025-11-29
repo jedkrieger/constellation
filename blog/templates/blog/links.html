@@ -1,0 +1,25 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>{% block title %}{% endblock %}</title>
+  <link href="{% static "css/blog.css" %}" rel="stylesheet">
+</head>
+<body>
+  <div id="content">
+    {% block content %}
+    <h1>Austin Links</h1>
+    <ul>
+      <li><a href="https://www.example.com">Example</a></li>
+      <li><a href="https://www.example.org">Example Org</a></li>
+      <li><a href="https://www.example.net">Example Net</a></li>
+    </ul>
+    {% endblock %}
+  </div>
+  <div id="sidebar">
+    <h2>Links</h2>
+    <p>Cool People, Places, and Things.</p>
+  </div>
+</body>
+</html>

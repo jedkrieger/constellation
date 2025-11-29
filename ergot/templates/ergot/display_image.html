@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Generated Text Portrait</title>
+</head>
+<body>
+    <h1>Generated Text Portrait</h1>
+    <img src="{{ generated_image_path }}" alt="Generated Portrait">
+    <form method="POST">
+        {% csrf_token %}
+        <h2>Save Portrait</h2>
+        <label for="name">Image Name:</label>
+        {{ form.name }}
+        <br>
+        <input type="hidden" name="image_name" value="{{ image }}">
+        <input type="hidden" name="text_name" value="{{ text }}">
+        <input type="hidden" name="font_size" value="{{ font_size }}">
+        <input type="hidden" name="threshold" value="{{ threshold }}">
+        <input type="hidden" name="contrast_factor" value="{{ contrast_factor }}">
+        <input type="hidden" name="pixel_size" value="{{ pixel_size }}">
+        <input type="hidden" name="line_spacing" value="{{ line_spacing }}">
+        <input type="hidden" name="text_spacing" value="{{ text_spacing }}">
+        <input type="hidden" name="text_alignment" value="{{ text_alignment }}">
+        <input type="hidden" name="grayscale_map" value="{{ grayscale_map }}">
+        <button type="submit">Save Portrait</button>
+    </form>
+    <br>
+    <a href="{% url 'generate_image' %}">Back to Generate Page</a>
+</body>
+</html>

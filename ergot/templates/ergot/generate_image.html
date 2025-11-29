@@ -1,0 +1,55 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Generate Text Portrait</title>
+    <link href="{% static "css/ergot.css" %}" rel="stylesheet">
+</head>
+<body>
+    <h1>Generate Text Portrait</h1>
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <h2>Select Image</h2>
+        <label for="image_upload">Upload Image:</label>
+        {{ form.image_upload }}
+        <br>
+        <label for="image_select">Or select from database:</label>
+        {{ form.image_select }}
+        <br>
+        <h2>Enter Text</h2>
+        <label for="text_upload">Upload Text:</label>
+        {{ form.text_upload }}
+        <br>
+        <label for="text_select">Or select from database:</label>
+        {{ form.text_select }}
+        <br>
+        <h2>Adjust Parameters</h2>
+        <label for="font_size">Font Size:</label>
+        {{ form.font_size }}
+        <br>
+        <label for="pixel_size">Pixel Size:</label>
+        {{ form.pixel_size }}
+        <br>
+        <label for="threshold">Threshold:</label>
+        {{ form.threshold }}
+        <br>
+        <label for="contrast_factor">Contrast Factor:</label>
+        {{ form.contrast_factor }}
+        <br>
+        <label for="line_spacing">Line Spacing:</label>
+        {{ form.line_spacing }}
+        <br>
+        <label for="text_spacing">Text Spacing:</label>
+        {{ form.text_spacing }}
+        <br>
+        <label for="text_alignment">Text Alignment:</label>
+        {{ form.text_alignment }}
+        <br>
+        <label for="grayscale_map">Grayscale Mapping:</label>
+        {{ form.grayscale_map }}
+        <br>
+        <button type="submit">Generate Portrait</button>
+    </form>
+</body>
+</html>
