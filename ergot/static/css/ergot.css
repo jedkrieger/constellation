@@ -141,6 +141,45 @@
         background: #1e3c72;
     }
 
+    /* Enhancement sections */
+    .enhancement-section {
+        background: #f8f9fa;
+        padding: 20px;
+        margin-bottom: 20px;
+        border-radius: 10px;
+        border-left: 4px solid #2a5298;
+    }
+
+    .enhancement-section h3 {
+        color: #1e3c72;
+        font-size: 1.1rem;
+        margin-bottom: 10px;
+        font-weight: 600;
+    }
+
+    .help-text {
+        font-size: 0.85rem;
+        color: #666;
+        font-style: italic;
+        margin: 5px 0 15px 0;
+    }
+
+    /* Checkbox styling */
+    input[type="checkbox"] {
+        width: auto;
+        margin-right: 8px;
+        cursor: pointer;
+        transform: scale(1.2);
+    }
+
+    label:has(input[type="checkbox"]) {
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+        color: #2a5298;
+        margin-bottom: 10px;
+    }
+
     /* Responsive design */
     @media (max-width: 768px) {
         body {
@@ -157,5 +196,9 @@
 
         h2 {
             font-size: 1.2rem;
+        }
+
+        .enhancement-section {
+            padding: 15px;
         }
     }

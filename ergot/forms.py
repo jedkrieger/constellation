@@ -22,6 +22,26 @@ class GenerateImageForm(forms.Form):
     grayscale_map = forms.ChoiceField(choices=[('linear', 'Linear'), ('logarithmic', 'Logarithmic')], label="Grayscale Mapping")
     font_style = forms.FileField(required=False, label="Upload Custom Font")
 
+    # Advanced tonal enhancement parameters
+    enable_dithering = forms.BooleanField(initial=False, required=False, label="Enable Dithering")
+    dithering_levels = forms.IntegerField(initial=8, min_value=2, max_value=16, label="Dithering Levels")
+
+    enable_variable_weight = forms.BooleanField(initial=False, required=False, label="Enable Variable Font Weight")
+    font_weight_variation = forms.FloatField(initial=0.3, min_value=0.1, max_value=1.0, label="Font Weight Variation")
+
+    enable_transparency = forms.BooleanField(initial=False, required=False, label="Enable Transparency")
+    transparency_strength = forms.FloatField(initial=1.0, min_value=0.3, max_value=1.0, label="Transparency Strength")
+
+    enable_multipass = forms.BooleanField(initial=False, required=False, label="Enable Multi-Pass Rendering")
+    multipass_layers = forms.IntegerField(initial=2, min_value=2, max_value=4, label="Multi-Pass Layers")
+
+    enable_stroke = forms.BooleanField(initial=False, required=False, label="Enable Stroke/Outline")
+    stroke_threshold = forms.IntegerField(initial=100, min_value=0, max_value=255, label="Stroke Threshold (for dark areas)")
+    stroke_width = forms.IntegerField(initial=1, min_value=1, max_value=3, label="Stroke Width")
+
+    enable_kerning = forms.BooleanField(initial=False, required=False, label="Enable Kerning Variation")
+    kerning_strength = forms.IntegerField(initial=3, min_value=1, max_value=10, label="Kerning Strength (pixels)")
+
 # Form for saving the generated image
 class SaveImageForm(forms.Form):
     name = forms.CharField(max_length=255, label="Image Name")

@@ -49,6 +49,82 @@
         <label for="grayscale_map">Grayscale Mapping:</label>
         {{ form.grayscale_map }}
         <br>
+        <label for="font_style">Custom Font (optional):</label>
+        {{ form.font_style }}
+        <br>
+
+        <h2>Advanced Tonal Enhancements</h2>
+        <p style="color: #666; font-size: 0.9rem; margin-bottom: 15px;">Enable these options to improve grayscale gradation using your text</p>
+
+        <div class="enhancement-section">
+            <h3>Dithering</h3>
+            <label for="enable_dithering">
+                {{ form.enable_dithering }} Enable Dithering
+            </label>
+            <p class="help-text">Smooths tonal transitions for better gradation</p>
+            <label for="dithering_levels">Dithering Levels (2-16):</label>
+            {{ form.dithering_levels }}
+            <br>
+        </div>
+
+        <div class="enhancement-section">
+            <h3>Variable Font Weight</h3>
+            <label for="enable_variable_weight">
+                {{ form.enable_variable_weight }} Enable Variable Font Weight
+            </label>
+            <p class="help-text">Uses different font sizes for different brightness levels</p>
+            <label for="font_weight_variation">Weight Variation (0.1-1.0):</label>
+            {{ form.font_weight_variation }}
+            <br>
+        </div>
+
+        <div class="enhancement-section">
+            <h3>Transparency</h3>
+            <label for="enable_transparency">
+                {{ form.enable_transparency }} Enable Transparency
+            </label>
+            <p class="help-text">Uses alpha transparency for smoother gradations</p>
+            <label for="transparency_strength">Transparency Strength (0.3-1.0):</label>
+            {{ form.transparency_strength }}
+            <br>
+        </div>
+
+        <div class="enhancement-section">
+            <h3>Multi-Pass Rendering</h3>
+            <label for="enable_multipass">
+                {{ form.enable_multipass }} Enable Multi-Pass Rendering
+            </label>
+            <p class="help-text">Renders multiple layers for added depth</p>
+            <label for="multipass_layers">Number of Layers (2-4):</label>
+            {{ form.multipass_layers }}
+            <br>
+        </div>
+
+        <div class="enhancement-section">
+            <h3>Stroke/Outline</h3>
+            <label for="enable_stroke">
+                {{ form.enable_stroke }} Enable Stroke/Outline
+            </label>
+            <p class="help-text">Adds outline to dark characters for emphasis</p>
+            <label for="stroke_threshold">Stroke Threshold (0-255):</label>
+            {{ form.stroke_threshold }}
+            <br>
+            <label for="stroke_width">Stroke Width (1-3):</label>
+            {{ form.stroke_width }}
+            <br>
+        </div>
+
+        <div class="enhancement-section">
+            <h3>Kerning Variation</h3>
+            <label for="enable_kerning">
+                {{ form.enable_kerning }} Enable Kerning Variation
+            </label>
+            <p class="help-text">Adjusts character spacing based on brightness</p>
+            <label for="kerning_strength">Kerning Strength (1-10 pixels):</label>
+            {{ form.kerning_strength }}
+            <br>
+        </div>
+
         <button type="submit">Generate Portrait</button>
     </form>
 </body>
