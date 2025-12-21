@@ -1,30 +1,208 @@
+{% load static %}
+
 <!DOCTYPE html>
 <html>
 <head>
     <title>Generated Text Portrait</title>
+    <link href="{% static "css/ergot.css" %}" rel="stylesheet">
+    <style>
+        .result-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .image-preview {
+            text-align: center;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            height: auto;
+            border: 3px solid #2a5298;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .parameters-summary {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid #2a5298;
+        }
+
+        .parameters-summary h3 {
+            color: #1e3c72;
+            margin-bottom: 15px;
+        }
+
+        .param-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        .param-item {
+            color: #666;
+        }
+
+        .param-item strong {
+            color: #333;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .action-buttons button,
+        .action-buttons a {
+            flex: 1;
+            min-width: 200px;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(30, 60, 114, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            border: none;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: white;
+            color: #2a5298;
+            border: 2px solid #2a5298;
+        }
+
+        .btn-outline:hover {
+            background: #2a5298;
+            color: white;
+        }
+
+        .save-form {
+            background: #fff;
+            padding: 20px;
+            border: 2px solid #2a5298;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .save-form h2 {
+            color: #2a5298;
+            margin-bottom: 15px;
+            border: none;
+            padding: 0;
+        }
+
+        .save-form input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 15px;
+        }
+
+        .save-form input[type="text"]:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+        }
+    </style>
 </head>
 <body>
     <h1>Generated Text Portrait</h1>
-    <img src="{{ generated_image_path }}" alt="Generated Portrait">
-    <form method="POST">
-        {% csrf_token %}
-        <h2>Save Portrait</h2>
-        <label for="name">Image Name:</label>
-        {{ form.name }}
-        <br>
-        <input type="hidden" name="image_name" value="{{ image }}">
-        <input type="hidden" name="text_name" value="{{ text }}">
-        <input type="hidden" name="font_size" value="{{ font_size }}">
-        <input type="hidden" name="threshold" value="{{ threshold }}">
-        <input type="hidden" name="contrast_factor" value="{{ contrast_factor }}">
-        <input type="hidden" name="pixel_size" value="{{ pixel_size }}">
-        <input type="hidden" name="line_spacing" value="{{ line_spacing }}">
-        <input type="hidden" name="text_spacing" value="{{ text_spacing }}">
-        <input type="hidden" name="text_alignment" value="{{ text_alignment }}">
-        <input type="hidden" name="grayscale_map" value="{{ grayscale_map }}">
-        <button type="submit">Save Portrait</button>
-    </form>
-    <br>
-    <a href="{% url 'generate_image' %}">Back to Generate Page</a>
+
+    <div class="result-container">
+        <div class="image-preview">
+            <img src="{{ generated_image_path }}" alt="Generated Portrait">
+        </div>
+
+        <div class="parameters-summary">
+            <h3>Generation Parameters</h3>
+            <div class="param-list">
+                <div class="param-item"><strong>Font Size:</strong> {{ font_size }}</div>
+                <div class="param-item"><strong>Pixel Size:</strong> {{ pixel_size }}</div>
+                <div class="param-item"><strong>Threshold:</strong> {{ threshold }}</div>
+                <div class="param-item"><strong>Contrast:</strong> {{ contrast_factor }}</div>
+                <div class="param-item"><strong>Line Spacing:</strong> {{ line_spacing }}</div>
+                <div class="param-item"><strong>Text Spacing:</strong> {{ text_spacing }}</div>
+                <div class="param-item"><strong>Alignment:</strong> {{ text_alignment }}</div>
+                <div class="param-item"><strong>Grayscale Map:</strong> {{ grayscale_map }}</div>
+                {% if enable_dithering %}<div class="param-item"><strong>Dithering:</strong> Enabled ({{ dithering_levels }} levels)</div>{% endif %}
+                {% if enable_variable_weight %}<div class="param-item"><strong>Variable Weight:</strong> Enabled ({{ font_weight_variation }})</div>{% endif %}
+                {% if enable_transparency %}<div class="param-item"><strong>Transparency:</strong> Enabled ({{ transparency_strength }})</div>{% endif %}
+                {% if enable_multipass %}<div class="param-item"><strong>Multi-Pass:</strong> Enabled ({{ multipass_layers }} layers)</div>{% endif %}
+                {% if enable_stroke %}<div class="param-item"><strong>Stroke:</strong> Enabled (width {{ stroke_width }})</div>{% endif %}
+                {% if enable_kerning %}<div class="param-item"><strong>Kerning:</strong> Enabled ({{ kerning_strength }}px)</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="save-form">
+            <h2>Save This Portrait</h2>
+            <form method="POST" action="{% url 'save_image' %}">
+                {% csrf_token %}
+                <label for="name">Give your portrait a name:</label>
+                {{ form.name }}
+
+                <!-- Store all parameters to recreate if needed -->
+                <input type="hidden" name="image_name" value="{{ image }}">
+                <input type="hidden" name="text_name" value="{{ text }}">
+                <input type="hidden" name="font_size" value="{{ font_size }}">
+                <input type="hidden" name="threshold" value="{{ threshold }}">
+                <input type="hidden" name="contrast_factor" value="{{ contrast_factor }}">
+                <input type="hidden" name="pixel_size" value="{{ pixel_size }}">
+                <input type="hidden" name="line_spacing" value="{{ line_spacing }}">
+                <input type="hidden" name="text_spacing" value="{{ text_spacing }}">
+                <input type="hidden" name="text_alignment" value="{{ text_alignment }}">
+                <input type="hidden" name="grayscale_map" value="{{ grayscale_map }}">
+
+                <button type="submit" class="btn-primary">Save Portrait</button>
+            </form>
+        </div>
+
+        <div class="action-buttons">
+            <a href="{% url 'generate_image' %}?modify=true&font_size={{ font_size }}&pixel_size={{ pixel_size }}&threshold={{ threshold }}&contrast_factor={{ contrast_factor }}&line_spacing={{ line_spacing }}&text_spacing={{ text_spacing }}&text_alignment={{ text_alignment }}&grayscale_map={{ grayscale_map }}&enable_dithering={{ enable_dithering }}&dithering_levels={{ dithering_levels }}&enable_variable_weight={{ enable_variable_weight }}&font_weight_variation={{ font_weight_variation }}&enable_transparency={{ enable_transparency }}&transparency_strength={{ transparency_strength }}&enable_multipass={{ enable_multipass }}&multipass_layers={{ multipass_layers }}&enable_stroke={{ enable_stroke }}&stroke_threshold={{ stroke_threshold }}&stroke_width={{ stroke_width }}&enable_kerning={{ enable_kerning }}&kerning_strength={{ kerning_strength }}" class="btn-outline">
+                Modify Parameters & Regenerate
+            </a>
+            <a href="{% url 'generate_image' %}" class="btn-secondary">
+                Start Over (New Image)
+            </a>
+        </div>
+    </div>
 </body>
 </html>

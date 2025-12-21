@@ -375,7 +375,9 @@ my_app/
 
 ## Usage
 
-### Basic Workflow
+### Complete User Workflow
+
+#### Step 1: Initial Generation
 
 1. **Navigate to the form** (`/ergot/generate/` or your configured URL)
 
@@ -400,12 +402,57 @@ my_app/
 
 6. **Generate**:
    - Click "Generate Portrait"
-   - Review the result
-   - Adjust parameters and regenerate as needed
+   - Application processes and displays the result
 
-7. **Save** (optional):
-   - Name your generated image
-   - Save to database for later retrieval
+#### Step 2: Review and Decision
+
+After generation, you'll see the **Result Page** ([display_image.html](templates/ergot/display_image.html)) which shows:
+
+- **Image Preview**: Your generated text portrait with styled border
+- **Parameters Summary**: All settings used to create this image
+  - Shows basic parameters (font size, threshold, etc.)
+  - Lists enabled enhancements with their values
+  - Helps you remember what worked well
+- **Three Action Options**:
+
+##### Option A: Save Portrait
+- Enter a descriptive name for your portrait
+- Click "Save Portrait"
+- Stored in database with all parameters
+- Can be retrieved or reproduced later
+
+##### Option B: Modify Parameters & Regenerate
+- Click "Modify Parameters & Regenerate"
+- Returns to form with **all previous values pre-filled**
+- Keeps same image and text
+- Adjust any parameters you want to change
+- Regenerate to see the new result
+- **Perfect for iterative refinement** - tweak until satisfied
+
+##### Option C: Start Over (New Image)
+- Click "Start Over (New Image)"
+- Returns to blank form
+- Upload different image/text
+- Effectively discards current result
+
+#### Step 3: Iterative Refinement (Optional)
+
+The "Modify & Regenerate" workflow enables fine-tuning:
+
+```
+Generate → Review → Modify → Generate → Review → Modify → ... → Save
+```
+
+**Example Iterative Session:**
+1. Generate with font_size=10, dithering enabled
+2. Review: Too small, want more detail
+3. Modify: Change font_size to 15, add variable weight
+4. Regenerate with new settings
+5. Review: Better! Add transparency for smoothness
+6. Modify: Enable transparency at 0.8 strength
+7. Regenerate
+8. Review: Perfect!
+9. Save portrait
 
 ### Tips for Best Results
 
@@ -456,6 +503,58 @@ Stores uploaded images for selection and reuse.
 ### `GeneratedImage`
 Stores generated portraits with all parameters for reproduction.
 
+## Advanced Features
+
+### Parameter Persistence and Pre-filling
+
+The application includes smart parameter persistence for iterative workflows:
+
+**How It Works:**
+1. When you click "Modify Parameters & Regenerate" on the result page
+2. All 20+ parameters are encoded in the URL query string
+3. The view detects `modify=true` parameter ([views.py:299](views.py#L299))
+4. Form is pre-filled with all previous values ([views.py:301-323](views.py#L301-L323))
+5. You can adjust any value and regenerate
+
+**Benefits:**
+- No data loss when iterating
+- Easy A/B testing of parameter combinations
+- Fast refinement workflow
+- All enhancements preserved
+
+**Implementation Details:**
+- Uses Django form `initial` data
+- Boolean checkboxes correctly restored
+- Numeric fields maintain precision
+- Dropdown selections preserved
+
+### Result Display Page Features
+
+The [display_image.html](templates/ergot/display_image.html) template provides:
+
+**Visual Elements:**
+- Centered, responsive image preview
+- Styled container with shadow and border
+- Parameter summary in grid layout
+- Three prominent action buttons
+
+**Parameter Summary:**
+- Shows all basic parameters used
+- Conditionally displays enabled enhancements
+- Helps document successful configurations
+- Useful for reproducing results
+
+**User Actions:**
+- Primary: Save portrait to database
+- Secondary: Modify and regenerate
+- Tertiary: Start fresh with new image
+
+**CSS Styling:**
+- Matches main form aesthetic
+- Responsive design for mobile
+- Hover effects on buttons
+- Professional gradient backgrounds
+
 ## File Structure
 
 ```
@@ -463,13 +562,15 @@ ergot/
 ├── models.py          # Database models
 ├── forms.py           # Form definitions with all parameters
 ├── views.py           # Core image processing logic
+│                      # Includes parameter pre-filling (lines 298-328)
 ├── urls.py            # URL routing
 ├── templates/
 │   └── ergot/
-│       └── generate_image.html    # Main form interface
+│       ├── generate_image.html    # Main form interface
+│       └── display_image.html     # Result display with actions
 ├── static/
 │   └── css/
-│       └── ergot.css              # Styling
+│       └── ergot.css              # Styling for both pages
 └── README.md          # This file
 ```
 
@@ -522,5 +623,22 @@ Created using:
 
 ---
 
-**Version**: 1.0
-**Last Updated**: 2025-12-20
+**Version**: 1.1
+**Last Updated**: 2025-12-21
+
+## Changelog
+
+### Version 1.1 (2025-12-21)
+- Added iterative workflow with parameter persistence
+- Implemented result display page with three action options
+- Added "Modify Parameters & Regenerate" feature
+- Form now pre-fills with previous values when modifying
+- Enhanced UI with parameter summary on result page
+- Improved user experience with clear save/modify/discard options
+
+### Version 1.0 (2025-12-20)
+- Initial release with core text portrait generation
+- Six advanced tonal enhancements
+- Comprehensive form with 20+ adjustable parameters
+- Text repetition and truncation handling
+- Logging for text usage statistics

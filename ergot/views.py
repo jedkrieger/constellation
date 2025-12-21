@@ -295,7 +295,37 @@ def generate_image_view(request):
                 'kerning_strength': kerning_strength
             })
     else:
-        form = GenerateImageForm()
+        # Check if user is modifying previous parameters (coming from result page)
+        if request.GET.get('modify') == 'true':
+            # Pre-fill form with previous values from URL parameters
+            initial_data = {
+                'font_size': request.GET.get('font_size', 10),
+                'pixel_size': request.GET.get('pixel_size', 10),
+                'threshold': request.GET.get('threshold', 240),
+                'contrast_factor': request.GET.get('contrast_factor', 1.0),
+                'line_spacing': request.GET.get('line_spacing', 0),
+                'text_spacing': request.GET.get('text_spacing', 0),
+                'text_alignment': request.GET.get('text_alignment', 'center'),
+                'grayscale_map': request.GET.get('grayscale_map', 'linear'),
+                'enable_dithering': request.GET.get('enable_dithering', 'False') == 'True',
+                'dithering_levels': request.GET.get('dithering_levels', 8),
+                'enable_variable_weight': request.GET.get('enable_variable_weight', 'False') == 'True',
+                'font_weight_variation': request.GET.get('font_weight_variation', 0.3),
+                'enable_transparency': request.GET.get('enable_transparency', 'False') == 'True',
+                'transparency_strength': request.GET.get('transparency_strength', 1.0),
+                'enable_multipass': request.GET.get('enable_multipass', 'False') == 'True',
+                'multipass_layers': request.GET.get('multipass_layers', 2),
+                'enable_stroke': request.GET.get('enable_stroke', 'False') == 'True',
+                'stroke_threshold': request.GET.get('stroke_threshold', 100),
+                'stroke_width': request.GET.get('stroke_width', 1),
+                'enable_kerning': request.GET.get('enable_kerning', 'False') == 'True',
+                'kerning_strength': request.GET.get('kerning_strength', 3),
+            }
+            form = GenerateImageForm(initial=initial_data)
+        else:
+            # New form with default values
+            form = GenerateImageForm()
+
     return render(request,'ergot/generate_image.html', {'form': form})
 
 def save_image_view(request):
