@@ -161,6 +161,8 @@
                 <div class="param-item"><strong>Contrast:</strong> {{ contrast_factor }}</div>
                 <div class="param-item"><strong>Line Spacing:</strong> {{ line_spacing }}</div>
                 <div class="param-item"><strong>Text Spacing:</strong> {{ text_spacing }}</div>
+                <div class="param-item"><strong>Letter Spacing:</strong> {{ letter_spacing }}</div>
+                <div class="param-item"><strong>Scale Multiplier:</strong> {{ scale_multiplier }}</div>
                 <div class="param-item"><strong>Alignment:</strong> {{ text_alignment }}</div>
                 <div class="param-item"><strong>Grayscale Map:</strong> {{ grayscale_map }}</div>
                 {% if enable_dithering %}<div class="param-item"><strong>Dithering:</strong> Enabled ({{ dithering_levels }} levels)</div>{% endif %}
@@ -174,7 +176,7 @@
 
         <div class="save-form">
             <h2>Save This Portrait</h2>
-            <form method="POST" action="{% url 'save_image' %}">
+            <form method="POST" action="{% url 'ergot:save_image' %}">
                 {% csrf_token %}
                 <label for="name">Give your portrait a name:</label>
                 {{ form.name }}
@@ -188,6 +190,8 @@
                 <input type="hidden" name="pixel_size" value="{{ pixel_size }}">
                 <input type="hidden" name="line_spacing" value="{{ line_spacing }}">
                 <input type="hidden" name="text_spacing" value="{{ text_spacing }}">
+                <input type="hidden" name="letter_spacing" value="{{ letter_spacing }}">
+                <input type="hidden" name="scale_multiplier" value="{{ scale_multiplier }}">
                 <input type="hidden" name="text_alignment" value="{{ text_alignment }}">
                 <input type="hidden" name="grayscale_map" value="{{ grayscale_map }}">
 
@@ -196,10 +200,36 @@
         </div>
 
         <div class="action-buttons">
-            <a href="{% url 'generate_image' %}?modify=true&font_size={{ font_size }}&pixel_size={{ pixel_size }}&threshold={{ threshold }}&contrast_factor={{ contrast_factor }}&line_spacing={{ line_spacing }}&text_spacing={{ text_spacing }}&text_alignment={{ text_alignment }}&grayscale_map={{ grayscale_map }}&enable_dithering={{ enable_dithering }}&dithering_levels={{ dithering_levels }}&enable_variable_weight={{ enable_variable_weight }}&font_weight_variation={{ font_weight_variation }}&enable_transparency={{ enable_transparency }}&transparency_strength={{ transparency_strength }}&enable_multipass={{ enable_multipass }}&multipass_layers={{ multipass_layers }}&enable_stroke={{ enable_stroke }}&stroke_threshold={{ stroke_threshold }}&stroke_width={{ stroke_width }}&enable_kerning={{ enable_kerning }}&kerning_strength={{ kerning_strength }}" class="btn-outline">
-                Modify Parameters & Regenerate
-            </a>
-            <a href="{% url 'generate_image' %}" class="btn-secondary">
+            <form method="GET" action="{% url 'ergot:generate_image' %}" style="display: inline;">
+                <input type="hidden" name="modify" value="true">
+                <input type="hidden" name="text_upload" value="{{ text }}">
+                <input type="hidden" name="image_path" value="{{ image }}">
+                <input type="hidden" name="font_size" value="{{ font_size }}">
+                <input type="hidden" name="pixel_size" value="{{ pixel_size }}">
+                <input type="hidden" name="threshold" value="{{ threshold }}">
+                <input type="hidden" name="contrast_factor" value="{{ contrast_factor }}">
+                <input type="hidden" name="line_spacing" value="{{ line_spacing }}">
+                <input type="hidden" name="text_spacing" value="{{ text_spacing }}">
+                <input type="hidden" name="letter_spacing" value="{{ letter_spacing }}">
+                <input type="hidden" name="scale_multiplier" value="{{ scale_multiplier }}">
+                <input type="hidden" name="text_alignment" value="{{ text_alignment }}">
+                <input type="hidden" name="grayscale_map" value="{{ grayscale_map }}">
+                <input type="hidden" name="enable_dithering" value="{{ enable_dithering }}">
+                <input type="hidden" name="dithering_levels" value="{{ dithering_levels }}">
+                <input type="hidden" name="enable_variable_weight" value="{{ enable_variable_weight }}">
+                <input type="hidden" name="font_weight_variation" value="{{ font_weight_variation }}">
+                <input type="hidden" name="enable_transparency" value="{{ enable_transparency }}">
+                <input type="hidden" name="transparency_strength" value="{{ transparency_strength }}">
+                <input type="hidden" name="enable_multipass" value="{{ enable_multipass }}">
+                <input type="hidden" name="multipass_layers" value="{{ multipass_layers }}">
+                <input type="hidden" name="enable_stroke" value="{{ enable_stroke }}">
+                <input type="hidden" name="stroke_threshold" value="{{ stroke_threshold }}">
+                <input type="hidden" name="stroke_width" value="{{ stroke_width }}">
+                <input type="hidden" name="enable_kerning" value="{{ enable_kerning }}">
+                <input type="hidden" name="kerning_strength" value="{{ kerning_strength }}">
+                <button type="submit" class="btn-outline">Modify Parameters & Regenerate</button>
+            </form>
+            <a href="{% url 'ergot:generate_image' %}" class="btn-secondary">
                 Start Over (New Image)
             </a>
         </div>

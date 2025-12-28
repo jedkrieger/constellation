@@ -148,8 +148,30 @@ Six specialized techniques to improve grayscale gradation while preserving your 
 #### `text_spacing`
 - **Type**: Integer (0-10)
 - **Default**: 0
-- **Purpose**: Horizontal spacing between characters
-- **Effect**: Spreads characters apart horizontally
+- **Purpose**: Horizontal spacing between characters (applied at draw time)
+- **Effect**: Spreads characters apart horizontally by adding offset when drawing
+
+#### `letter_spacing`
+- **Type**: Integer (-10 to 20)
+- **Default**: 0
+- **Purpose**: Uniform horizontal spacing between all characters (separate from kerning)
+- **Effect**:
+  - Positive values = characters spread further apart
+  - Negative values = characters closer together (can create overlap)
+  - Applied to base position, independent of brightness
+- **Difference from `text_spacing`**: Letter spacing modifies character position uniformly, while text_spacing is an offset applied during drawing
+- **Difference from `kerning`**: Letter spacing is uniform for all characters, while kerning varies based on brightness
+
+#### `scale_multiplier`
+- **Type**: Float (0.5-3.0)
+- **Default**: 1.0
+- **Purpose**: Scales the final output image size proportionally
+- **Effect**:
+  - < 1.0 = smaller output (e.g., 0.5 = 50% size)
+  - 1.0 = original calculated size (no scaling)
+  - > 1.0 = larger output (e.g., 2.0 = 200% size, 3.0 = 300% size)
+- **How It Works**: Applied after all text rendering is complete, using high-quality LANCZOS resampling
+- **Use Case**: When the default output size is too small/large for your needs without changing the text arrangement
 
 #### `text_alignment`
 - **Type**: Choice (Left, Center, Right)

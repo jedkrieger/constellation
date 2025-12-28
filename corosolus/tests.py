@@ -1,6 +1,133 @@
 import unittest
+from io import BytesIO
 
-from django.test import TestCase
+from django.test import TestCase, Client
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from .models import Line
+from .utils import get_poetic_analysis
+
+
+class LineModelTest(TestCase):
+    """Test the Line model"""
+
+    def test_create_line(self):
+        """Test creating a Line object"""
+        line = Line.objects.create(
+            phrase="Shall I compare thee to a summer's day?",
+            meter="0101010101",
+            metrical_feet=5,
+            syllable_count=10,
+            meter_type="iambic",
+            rhyme="EY1"
+        )
+        self.assertEqual(line.phrase, "Shall I compare thee to a summer's day?")
+        self.assertEqual(line.meter_type, "iambic")
+        self.assertEqual(line.syllable_count, 10)
+        self.assertFalse(line.used)
+        self.assertEqual(line.display_counter, 0)
+
+    def test_line_defaults(self):
+        """Test Line model default values"""
+        line = Line.objects.create(
+            phrase="Test line",
+            meter="01",
+            metrical_feet=1,
+            syllable_count=2,
+            meter_type="iambic",
+            rhyme="TEST"
+        )
+        self.assertFalse(line.used)
+        self.assertEqual(line.display_counter, 0)
+        self.assertIsNotNone(line.created)
+        self.assertIsNotNone(line.updated)
+
+
+class UploadLinesViewTest(TestCase):
+    """Test the upload_lines_view"""
+
+    def setUp(self):
+        """Set up test client"""
+        self.client = Client()
+        self.url = reverse('corosolus:upload_lines')
+
+    def test_upload_view_get(self):
+        """Test GET request to upload view"""
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Upload Lines of Verse')
+        self.assertContains(response, 'Upload File')
+
+    def test_upload_file_success(self):
+        """Test successful file upload"""
+        # Create a test file
+        test_content = "Shall I compare thee to a summer's day?\nThou art more lovely and more temperate."
+        test_file = SimpleUploadedFile(
+            "test_lines.txt",
+            test_content.encode('utf-8'),
+            content_type="text/plain"
+        )
+
+        # Upload the file
+        response = self.client.post(self.url, {'file': test_file})
+
+        # Check redirect
+        self.assertEqual(response.status_code, 302)
+
+        # Check lines were created
+        self.assertEqual(Line.objects.count(), 2)
+
+        # Check first line
+        line1 = Line.objects.first()
+        self.assertEqual(line1.phrase, "Shall I compare thee to a summer's day?")
+        self.assertGreater(line1.syllable_count, 0)
+
+    def test_upload_empty_file(self):
+        """Test uploading an empty file"""
+        test_file = SimpleUploadedFile(
+            "empty.txt",
+            b"",
+            content_type="text/plain"
+        )
+
+        response = self.client.post(self.url, {'file': test_file})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Line.objects.count(), 0)
+
+    def test_upload_file_with_blank_lines(self):
+        """Test file with blank lines (should skip them)"""
+        test_content = "First line\n\n\nSecond line\n\n"
+        test_file = SimpleUploadedFile(
+            "test.txt",
+            test_content.encode('utf-8'),
+            content_type="text/plain"
+        )
+
+        response = self.client.post(self.url, {'file': test_file})
+        self.assertEqual(response.status_code, 302)
+        # Should only create 2 lines (blank lines skipped)
+        self.assertEqual(Line.objects.count(), 2)
+
+    def test_recent_lines_display(self):
+        """Test that recent lines are displayed"""
+        # Create some test lines
+        for i in range(15):
+            Line.objects.create(
+                phrase=f"Test line {i}",
+                meter="01",
+                metrical_feet=1,
+                syllable_count=2,
+                meter_type="iambic",
+                rhyme="TEST"
+            )
+
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+
+        # Should only display 10 most recent
+        recent_lines = response.context['recent_lines']
+        self.assertEqual(len(recent_lines), 10)
+
 
 class TestPoeticAnalysis(unittest.TestCase):
     def setUp(self):

@@ -1,6 +1,7 @@
 from django.test import TestCase, Client
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.conf import settings
 from .models import Text, Image, GeneratedImage
 from .forms import GenerateImageForm, SaveImageForm
 from .views import apply_dithering, generate_text_based_image
@@ -9,6 +10,27 @@ import os
 import tempfile
 from PIL import Image as PILImage
 import cv2
+
+# Use macOS system font for tests
+TEST_FONT_PATH = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+
+def url_to_filepath(url_path):
+    """Convert a media URL path to a filesystem path for testing"""
+    if url_path.startswith(settings.MEDIA_URL):
+        relative_path = url_path[len(settings.MEDIA_URL):]
+        return os.path.join(settings.MEDIA_ROOT, relative_path)
+    return url_path
+
+# Wrap the original function to convert URL to filepath for testing
+_original_generate_text_based_image = generate_text_based_image
+
+def generate_text_based_image_test_wrapper(*args, **kwargs):
+    """Wrapper that converts the URL result to filesystem path for tests"""
+    url_path = _original_generate_text_based_image(*args, **kwargs)
+    return url_to_filepath(url_path)
+
+# Replace the function for tests
+generate_text_based_image = generate_text_based_image_test_wrapper
 
 
 class TextModelTest(TestCase):
@@ -195,9 +217,11 @@ class GenerateTextBasedImageTest(TestCase):
             pixel_size=10,
             line_spacing=0,
             text_spacing=0,
+            letter_spacing=0,
+            scale_multiplier=1.0,
             text_alignment='center',
             grayscale_map='linear',
-            font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            font_style=TEST_FONT_PATH,
             output_width=None,
             output_height=None
         )
@@ -218,9 +242,11 @@ class GenerateTextBasedImageTest(TestCase):
             pixel_size=10,
             line_spacing=0,
             text_spacing=0,
+            letter_spacing=0,
+            scale_multiplier=1.0,
             text_alignment='center',
             grayscale_map='linear',
-            font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            font_style=TEST_FONT_PATH,
             output_width=None,
             output_height=None,
             enable_dithering=True,
@@ -240,9 +266,11 @@ class GenerateTextBasedImageTest(TestCase):
             pixel_size=10,
             line_spacing=0,
             text_spacing=0,
+            letter_spacing=0,
+            scale_multiplier=1.0,
             text_alignment='center',
             grayscale_map='linear',
-            font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            font_style=TEST_FONT_PATH,
             output_width=None,
             output_height=None,
             enable_transparency=True,
@@ -262,9 +290,11 @@ class GenerateTextBasedImageTest(TestCase):
             pixel_size=10,
             line_spacing=0,
             text_spacing=0,
+            letter_spacing=0,
+            scale_multiplier=1.0,
             text_alignment='center',
             grayscale_map='linear',
-            font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            font_style=TEST_FONT_PATH,
             output_width=None,
             output_height=None,
             enable_dithering=True,
@@ -296,9 +326,11 @@ class GenerateTextBasedImageTest(TestCase):
             pixel_size=10,
             line_spacing=0,
             text_spacing=0,
+            letter_spacing=0,
+            scale_multiplier=1.0,
             text_alignment='center',
             grayscale_map='linear',
-            font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            font_style=TEST_FONT_PATH,
             output_width=None,
             output_height=None
         )
@@ -317,9 +349,11 @@ class GenerateTextBasedImageTest(TestCase):
             pixel_size=10,
             line_spacing=0,
             text_spacing=0,
+            letter_spacing=0,
+            scale_multiplier=1.0,
             text_alignment='center',
             grayscale_map='logarithmic',  # Testing logarithmic
-            font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            font_style=TEST_FONT_PATH,
             output_width=None,
             output_height=None
         )
@@ -338,9 +372,11 @@ class GenerateTextBasedImageTest(TestCase):
                 pixel_size=10,
                 line_spacing=0,
                 text_spacing=0,
+                letter_spacing=0,
+                scale_multiplier=1.0,
                 text_alignment=alignment,
                 grayscale_map='linear',
-                font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                font_style=TEST_FONT_PATH,
                 output_width=None,
                 output_height=None
             )
@@ -417,9 +453,11 @@ class TextHandlingTest(TestCase):
             pixel_size=10,
             line_spacing=0,
             text_spacing=0,
+            letter_spacing=0,
+            scale_multiplier=1.0,
             text_alignment='center',
             grayscale_map='linear',
-            font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            font_style=TEST_FONT_PATH,
             output_width=None,
             output_height=None
         )
@@ -438,9 +476,11 @@ class TextHandlingTest(TestCase):
             pixel_size=20,  # Large pixels = fewer characters needed
             line_spacing=0,
             text_spacing=0,
+            letter_spacing=0,
+            scale_multiplier=1.0,
             text_alignment='center',
             grayscale_map='linear',
-            font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            font_style=TEST_FONT_PATH,
             output_width=None,
             output_height=None
         )
@@ -477,9 +517,11 @@ class EnhancementParametersTest(TestCase):
                 pixel_size=10,
                 line_spacing=0,
                 text_spacing=0,
+                letter_spacing=0,
+                scale_multiplier=1.0,
                 text_alignment='center',
                 grayscale_map='linear',
-                font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                font_style=TEST_FONT_PATH,
                 output_width=None,
                 output_height=None,
                 enable_dithering=True,
@@ -499,9 +541,11 @@ class EnhancementParametersTest(TestCase):
                 pixel_size=10,
                 line_spacing=0,
                 text_spacing=0,
+                letter_spacing=0,
+                scale_multiplier=1.0,
                 text_alignment='center',
                 grayscale_map='linear',
-                font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                font_style=TEST_FONT_PATH,
                 output_width=None,
                 output_height=None,
                 enable_multipass=True,
@@ -521,9 +565,11 @@ class EnhancementParametersTest(TestCase):
                 pixel_size=10,
                 line_spacing=0,
                 text_spacing=0,
+                letter_spacing=0,
+                scale_multiplier=1.0,
                 text_alignment='center',
                 grayscale_map='linear',
-                font_style="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                font_style=TEST_FONT_PATH,
                 output_width=None,
                 output_height=None,
                 enable_stroke=True,

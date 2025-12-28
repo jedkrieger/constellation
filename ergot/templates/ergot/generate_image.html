@@ -8,49 +8,92 @@
 </head>
 <body>
     <h1>Generate Text Portrait</h1>
-    <form method="POST" enctype="multipart/form-data">
+    <form method="POST" enctype="multipart/form-data" target="_blank">
         {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="error-messages">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+        {% if reusing_previous %}
+            <div class="info-message" style="background: #e3f2fd; border-left: 4px solid #2196f3; padding: 12px; margin: 15px 0; border-radius: 4px;">
+                <strong>Modifying Previous Portrait:</strong> Text and image from your previous generation are pre-filled. You can change any parameters and regenerate, or upload a new image/text to start fresh.
+            </div>
+        {% endif %}
         <h2>Select Image</h2>
         <label for="image_upload">Upload Image:</label>
         {{ form.image_upload }}
+        <p class="help-text">Upload a new image file (JPG, PNG, etc.)</p>
         <br>
         <label for="image_select">Or select from database:</label>
         {{ form.image_select }}
+        <p class="help-text">Choose from previously uploaded images</p>
         <br>
+
         <h2>Enter Text</h2>
         <label for="text_upload">Upload Text:</label>
         {{ form.text_upload }}
+        <p class="help-text">Paste or type your text here</p>
         <br>
         <label for="text_select">Or select from database:</label>
         {{ form.text_select }}
+        <p class="help-text">Choose from previously saved texts</p>
         <br>
+
         <h2>Adjust Parameters</h2>
         <label for="font_size">Font Size:</label>
         {{ form.font_size }}
+        <p class="help-text">Range: 5-50 pixels. Larger = bolder appearance</p>
         <br>
+
         <label for="pixel_size">Pixel Size:</label>
         {{ form.pixel_size }}
+        <p class="help-text">Range: 5-50. Larger = more abstract, fewer characters needed</p>
         <br>
+
         <label for="threshold">Threshold:</label>
         {{ form.threshold }}
+        <p class="help-text">Range: 0-255. Pixels darker than this get text, brighter ones are blank</p>
         <br>
+
         <label for="contrast_factor">Contrast Factor:</label>
         {{ form.contrast_factor }}
+        <p class="help-text">Range: 0.5-2.0. 1.0 = original, >1.0 = more contrast, <1.0 = less</p>
         <br>
+
         <label for="line_spacing">Line Spacing:</label>
         {{ form.line_spacing }}
+        <p class="help-text">Range: 0-10 pixels. Vertical spacing between text rows</p>
         <br>
+
         <label for="text_spacing">Text Spacing:</label>
         {{ form.text_spacing }}
+        <p class="help-text">Range: 0-10 pixels. Horizontal offset applied at draw time</p>
         <br>
+
+        <label for="letter_spacing">Letter Spacing:</label>
+        {{ form.letter_spacing }}
+        <p class="help-text">Range: -10 to 20. Uniform horizontal spacing. Negative values create overlap</p>
+        <br>
+
+        <label for="scale_multiplier">Scale Multiplier:</label>
+        {{ form.scale_multiplier }}
+        <p class="help-text">Range: 0.5-3.0. Scale final output using high-quality resampling</p>
+        <br>
+
         <label for="text_alignment">Text Alignment:</label>
         {{ form.text_alignment }}
+        <p class="help-text">Horizontal alignment of characters within each pixel block</p>
         <br>
+
         <label for="grayscale_map">Grayscale Mapping:</label>
         {{ form.grayscale_map }}
+        <p class="help-text">How brightness values map to character opacity</p>
         <br>
+
         <label for="font_style">Custom Font (optional):</label>
         {{ form.font_style }}
+        <p class="help-text">Upload a .ttf font file. Default is Arial Bold</p>
         <br>
 
         <h2>Advanced Tonal Enhancements</h2>
@@ -62,8 +105,9 @@
                 {{ form.enable_dithering }} Enable Dithering
             </label>
             <p class="help-text">Smooths tonal transitions for better gradation</p>
-            <label for="dithering_levels">Dithering Levels (2-16):</label>
+            <label for="dithering_levels">Dithering Levels:</label>
             {{ form.dithering_levels }}
+            <p class="help-text">Range: 2-16. Fewer levels = more pronounced dithering effect</p>
             <br>
         </div>
 
@@ -73,8 +117,9 @@
                 {{ form.enable_variable_weight }} Enable Variable Font Weight
             </label>
             <p class="help-text">Uses different font sizes for different brightness levels</p>
-            <label for="font_weight_variation">Weight Variation (0.1-1.0):</label>
+            <label for="font_weight_variation">Weight Variation:</label>
             {{ form.font_weight_variation }}
+            <p class="help-text">Range: 0.1-1.0. Higher = more dramatic weight differences</p>
             <br>
         </div>
 
@@ -84,8 +129,9 @@
                 {{ form.enable_transparency }} Enable Transparency
             </label>
             <p class="help-text">Uses alpha transparency for smoother gradations</p>
-            <label for="transparency_strength">Transparency Strength (0.3-1.0):</label>
+            <label for="transparency_strength">Transparency Strength:</label>
             {{ form.transparency_strength }}
+            <p class="help-text">Range: 0.3-1.0. Lower = more transparency variation</p>
             <br>
         </div>
 
@@ -95,8 +141,9 @@
                 {{ form.enable_multipass }} Enable Multi-Pass Rendering
             </label>
             <p class="help-text">Renders multiple layers for added depth</p>
-            <label for="multipass_layers">Number of Layers (2-4):</label>
+            <label for="multipass_layers">Number of Layers:</label>
             {{ form.multipass_layers }}
+            <p class="help-text">Range: 2-4. More layers = more depth but slower</p>
             <br>
         </div>
 
@@ -106,11 +153,13 @@
                 {{ form.enable_stroke }} Enable Stroke/Outline
             </label>
             <p class="help-text">Adds outline to dark characters for emphasis</p>
-            <label for="stroke_threshold">Stroke Threshold (0-255):</label>
+            <label for="stroke_threshold">Stroke Threshold:</label>
             {{ form.stroke_threshold }}
+            <p class="help-text">Range: 0-255. Only characters darker than this get outlines</p>
             <br>
-            <label for="stroke_width">Stroke Width (1-3):</label>
+            <label for="stroke_width">Stroke Width:</label>
             {{ form.stroke_width }}
+            <p class="help-text">Range: 1-3 pixels. Thickness of outline</p>
             <br>
         </div>
 
@@ -120,8 +169,9 @@
                 {{ form.enable_kerning }} Enable Kerning Variation
             </label>
             <p class="help-text">Adjusts character spacing based on brightness</p>
-            <label for="kerning_strength">Kerning Strength (1-10 pixels):</label>
+            <label for="kerning_strength">Kerning Strength:</label>
             {{ form.kerning_strength }}
+            <p class="help-text">Range: 1-10 pixels. Maximum spacing adjustment (darker = tighter)</p>
             <br>
         </div>
 

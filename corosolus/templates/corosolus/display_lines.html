@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Line Display - Corosolus</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Georgia', 'Times New Roman', serif;
+            position: relative;
+        }
+
+        #line-display {
+            position: absolute;
+            white-space: nowrap;
+            font-weight: 500;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            max-width: 90vw;
+            word-wrap: break-word;
+            white-space: normal;
+        }
+
+        #line-display.fade-in {
+            opacity: 1;
+        }
+
+        #line-display.fade-out {
+            opacity: 0;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .controls button {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s ease;
+        }
+
+        .controls button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .controls button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .stats {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            color: white;
+            font-size: 14px;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .stats.minimized {
+            padding: 10px 15px;
+        }
+
+        .stats.expanded {
+            padding: 15px 20px;
+        }
+
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            margin-bottom: 10px;
+        }
+
+        .stats.minimized .stats-header {
+            margin-bottom: 0;
+        }
+
+        .stats-toggle {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0 0 0 10px;
+        }
+
+        .stats-content {
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .stats.minimized .stats-content {
+            max-height: 0;
+        }
+
+        .stats.expanded .stats-content {
+            max-height: 200px;
+        }
+
+        .stats-content div {
+            margin-bottom: 5px;
+        }
+
+        .error-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 24px;
+            text-align: center;
+            padding: 30px;
+            background: rgba(255, 0, 0, 0.2);
+            border-radius: 10px;
+            border: 2px solid rgba(255, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="line-display"></div>
+
+    <div class="stats expanded" id="stats" style="display: none;">
+        <div class="stats-header" onclick="toggleStats()">
+            <strong>Current Line</strong>
+            <button class="stats-toggle" id="stats-toggle">−</button>
+        </div>
+        <div class="stats-content">
+            <div id="line-number">-</div>
+            <div id="meter-type">-</div>
+            <div id="syllable-count">-</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="start-btn" onclick="startDisplay()">Start</button>
+        <button id="pause-btn" onclick="pauseDisplay()" disabled>Pause</button>
+        <button id="next-btn" onclick="showNextLine()">Next</button>
+    </div>
+
+    <script>
+        let isRunning = false;
+        let displayTimer = null;
+        let currentLine = null;
+
+        const lineDisplay = document.getElementById('line-display');
+        const startBtn = document.getElementById('start-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const stats = document.getElementById('stats');
+
+        function fetchAndDisplayLine() {
+            // Fade out current line
+            lineDisplay.classList.remove('fade-in');
+            lineDisplay.classList.add('fade-out');
+
+            // Wait for fade out (1 second)
+            setTimeout(() => {
+                // Fetch new line from API
+                fetch("{% url 'corosolus:get_random_line' %}")
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('No lines available');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.error) {
+                            showError(data.error);
+                            pauseDisplay();
+                            return;
+                        }
+
+                        currentLine = data;
+
+                        // Update line display with new random properties
+                        lineDisplay.textContent = data.phrase;
+                        lineDisplay.style.fontSize = data.font_size + 'px';
+                        lineDisplay.style.color = data.color;
+                        lineDisplay.style.left = data.position_x + '%';
+                        lineDisplay.style.top = data.position_y + '%';
+
+                        // Update stats
+                        document.getElementById('line-number').textContent =
+                            `Display count: ${data.display_count}`;
+                        document.getElementById('meter-type').textContent =
+                            `Meter: ${data.meter_type}`;
+                        document.getElementById('syllable-count').textContent =
+                            `Syllables: ${data.syllable_count}`;
+
+                        // Fade in new line
+                        lineDisplay.classList.remove('fade-out');
+                        lineDisplay.classList.add('fade-in');
+
+                        // Schedule next line (1s fade in + 3s display + 1s fade out = 5s total)
+                        if (isRunning) {
+                            displayTimer = setTimeout(fetchAndDisplayLine, 5000);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching line:', error);
+                        showError('Error loading lines. Please upload some lines first.');
+                        pauseDisplay();
+                    });
+            }, 1000);
+        }
+
+        function startDisplay() {
+            isRunning = true;
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+            stats.style.display = 'block';
+
+            // Clear any error messages
+            const errorMsg = document.querySelector('.error-message');
+            if (errorMsg) {
+                errorMsg.remove();
+            }
+
+            // Start displaying lines
+            fetchAndDisplayLine();
+        }
+
+        function pauseDisplay() {
+            isRunning = false;
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+
+            // Clear timer
+            if (displayTimer) {
+                clearTimeout(displayTimer);
+                displayTimer = null;
+            }
+
+            // Fade out current line
+            lineDisplay.classList.remove('fade-in');
+            lineDisplay.classList.add('fade-out');
+        }
+
+        function showNextLine() {
+            if (displayTimer) {
+                clearTimeout(displayTimer);
+                displayTimer = null;
+            }
+
+            if (!isRunning) {
+                // If paused, just show next line without auto-continuing
+                lineDisplay.classList.remove('fade-in');
+                lineDisplay.classList.add('fade-out');
+
+                setTimeout(() => {
+                    fetch("{% url 'corosolus:get_random_line' %}")
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.error) {
+                                showError(data.error);
+                                return;
+                            }
+
+                            currentLine = data;
+                            lineDisplay.textContent = data.phrase;
+                            lineDisplay.style.fontSize = data.font_size + 'px';
+                            lineDisplay.style.color = data.color;
+                            lineDisplay.style.left = data.position_x + '%';
+                            lineDisplay.style.top = data.position_y + '%';
+
+                            stats.style.display = 'block';
+                            document.getElementById('line-number').textContent =
+                                `Display count: ${data.display_count}`;
+                            document.getElementById('meter-type').textContent =
+                                `Meter: ${data.meter_type}`;
+                            document.getElementById('syllable-count').textContent =
+                                `Syllables: ${data.syllable_count}`;
+
+                            lineDisplay.classList.remove('fade-out');
+                            lineDisplay.classList.add('fade-in');
+                        })
+                        .catch(error => {
+                            console.error('Error fetching line:', error);
+                            showError('Error loading lines. Please upload some lines first.');
+                        });
+                }, 1000);
+            } else {
+                // If running, skip to next line immediately
+                fetchAndDisplayLine();
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+            document.body.appendChild(errorDiv);
+        }
+
+        function toggleStats() {
+            const statsPanel = document.getElementById('stats');
+            const toggleBtn = document.getElementById('stats-toggle');
+
+            if (statsPanel.classList.contains('expanded')) {
+                statsPanel.classList.remove('expanded');
+                statsPanel.classList.add('minimized');
+                toggleBtn.textContent = '+';
+            } else {
+                statsPanel.classList.remove('minimized');
+                statsPanel.classList.add('expanded');
+                toggleBtn.textContent = '−';
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (isRunning) {
+                    pauseDisplay();
+                } else {
+                    startDisplay();
+                }
+            } else if (e.code === 'ArrowRight' || e.code === 'Enter') {
+                e.preventDefault();
+                showNextLine();
+            }
+        });
+    </script>
+</body>
+</html>

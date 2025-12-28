@@ -1,0 +1,11 @@
+asgiref==3.9.1
+click==8.3.1
+Django==5.2.5
+joblib==1.5.3
+nltk==3.9.2
+numpy==2.2.6
+opencv-python==4.12.0.88
+pillow==12.0.0
+regex==2025.11.3
+sqlparse==0.5.3
+tqdm==4.67.1
