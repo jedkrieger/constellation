@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Line Statistics - Corosolus</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .nav-links a {
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-links a:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .overview-stat {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            padding: 40px;
+            grid-column: 1 / -1;
+        }
+
+        .overview-stat h2 {
+            color: white;
+            border-bottom: 3px solid rgba(255, 255, 255, 0.3);
+            font-size: 2rem;
+        }
+
+        .big-number {
+            font-size: 4rem;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1rem;
+        }
+
+        .meter-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .meter-badge.iambic {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .meter-badge.trochaic {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .meter-badge.anapestic {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .meter-badge.dactylic {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .meter-badge.unknown {
+            background: #f5f5f5;
+            color: #757575;
+        }
+
+        .distribution-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .distribution-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 6px;
+            transition: background 0.2s ease;
+        }
+
+        .distribution-item:hover {
+            background: #e9ecef;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+
+        .line-preview {
+            font-style: italic;
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .summary-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .summary-label {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .summary-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .no-data {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+    <h1>Line Statistics</h1>
+
+    <div class="container">
+        <div class="nav-links">
+            <a href="{% url 'corosolus:upload_lines' %}">Upload Lines</a>
+            <a href="{% url 'corosolus:display_lines' %}">View Display</a>
+        </div>
+
+        {% if total_lines > 0 %}
+        <div class="stats-grid">
+            <!-- Overview -->
+            <div class="stat-card overview-stat">
+                <h2>Total Lines in Database</h2>
+                <div class="big-number">{{ total_lines }}</div>
+                <p>Analyzed lines of verse ready for display</p>
+            </div>
+
+            <!-- Meter Type Distribution -->
+            <div class="stat-card">
+                <h2>Meter Type Distribution</h2>
+                {% if meter_type_stats %}
+                <div class="distribution-list">
+                    {% for meter in meter_type_stats %}
+                    <div class="distribution-item">
+                        <div>
+                            <span class="meter-badge {{ meter.meter_type }}">{{ meter.meter_type|default:"unknown" }}</span>
+                            <span style="margin-left: 10px; color: #999;">{{ meter.count }} lines</span>
+                        </div>
+                        <div class="stat-value">{{ meter.count|floatformat:0 }}</div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {% widthratio meter.count total_lines 100 %}%"></div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="no-data">No meter data available</div>
+                {% endif %}
+            </div>
+
+            <!-- Syllable Count Statistics -->
+            <div class="stat-card">
+                <h2>Syllable Count Analysis</h2>
+                {% if syllable_stats %}
+                <div class="summary-grid" style="grid-template-columns: 1fr;">
+                    <div class="stat-item">
+                        <span class="stat-label">Minimum:</span>
+                        <span class="stat-value">{{ syllable_stats.min_syllables }} syllables</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Maximum:</span>
+                        <span class="stat-value">{{ syllable_stats.max_syllables }} syllables</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Average:</span>
+                        <span class="stat-value">{{ syllable_stats.avg_syllables|floatformat:1 }} syllables</span>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 25px; margin-bottom: 15px; color: #667eea; font-size: 1.2rem;">Distribution</h3>
+                <div class="distribution-list">
+                    {% for dist in syllable_distribution %}
+                    <div class="distribution-item">
+                        <span class="stat-label">{{ dist.syllable_count }} syllable{% if dist.syllable_count != 1 %}s{% endif %}</span>
+                        <span class="stat-value">{{ dist.count }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="no-data">No syllable data available</div>
+                {% endif %}
+            </div>
+
+            <!-- Metrical Feet Statistics -->
+            <div class="stat-card">
+                <h2>Metrical Feet Analysis</h2>
+                {% if feet_stats %}
+                <div class="summary-grid" style="grid-template-columns: 1fr;">
+                    <div class="stat-item">
+                        <span class="stat-label">Minimum:</span>
+                        <span class="stat-value">{{ feet_stats.min_feet }} feet</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Maximum:</span>
+                        <span class="stat-value">{{ feet_stats.max_feet }} feet</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Average:</span>
+                        <span class="stat-value">{{ feet_stats.avg_feet|floatformat:1 }} feet</span>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 25px; margin-bottom: 15px; color: #667eea; font-size: 1.2rem;">Distribution</h3>
+                <div class="distribution-list">
+                    {% for dist in feet_distribution %}
+                    <div class="distribution-item">
+                        <span class="stat-label">{{ dist.metrical_feet }} foot/feet</span>
+                        <span class="stat-value">{{ dist.count }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="no-data">No feet data available</div>
+                {% endif %}
+            </div>
+
+            <!-- Rhyme Pattern Frequency -->
+            <div class="stat-card">
+                <h2>Top 20 Rhyme Patterns</h2>
+                {% if rhyme_stats %}
+                <div class="distribution-list">
+                    {% for rhyme in rhyme_stats %}
+                    <div class="distribution-item">
+                        <span class="stat-label" style="font-family: 'Courier New', monospace; font-size: 1rem;">{{ rhyme.rhyme }}</span>
+                        <span class="stat-value">{{ rhyme.count }}</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {% widthratio rhyme.count rhyme_stats.0.count 100 %}%"></div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="no-data">No rhyme data available</div>
+                {% endif %}
+            </div>
+
+            <!-- Display Counter Statistics -->
+            <div class="stat-card" style="grid-column: 1 / -1;">
+                <h2>Display Statistics</h2>
+                {% if display_stats.avg_display_count is not None %}
+                <div style="text-align: center; margin-bottom: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+                    <div class="stat-label">Average Display Count</div>
+                    <div style="font-size: 2.5rem; font-weight: bold; color: #667eea; margin-top: 10px;">
+                        {{ display_stats.avg_display_count|floatformat:1 }}
+                    </div>
+                    <div style="color: #999; margin-top: 5px;">times per line</div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                    <!-- Most Displayed -->
+                    <div>
+                        <h3 style="margin-bottom: 15px; color: #667eea; font-size: 1.2rem;">Top 10 Most Displayed</h3>
+                        {% if display_stats.most_displayed %}
+                        <div class="distribution-list">
+                            {% for line in display_stats.most_displayed %}
+                            <div style="margin-bottom: 15px; padding: 12px; background: #f8f9fa; border-radius: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                    <span class="meter-badge {{ line.meter_type }}">{{ line.meter_type|default:"unknown" }}</span>
+                                    <span class="stat-value">{{ line.display_counter }} views</span>
+                                </div>
+                                <div class="line-preview" title="{{ line.phrase }}">{{ line.phrase }}</div>
+                                <div style="font-size: 0.8rem; color: #999; margin-top: 5px;">
+                                    {{ line.syllable_count }} syllables | {{ line.metrical_feet }} feet
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="no-data">No lines displayed yet</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Least Displayed -->
+                    <div>
+                        <h3 style="margin-bottom: 15px; color: #667eea; font-size: 1.2rem;">Top 10 Least Displayed</h3>
+                        {% if display_stats.least_displayed %}
+                        <div class="distribution-list">
+                            {% for line in display_stats.least_displayed %}
+                            <div style="margin-bottom: 15px; padding: 12px; background: #f8f9fa; border-radius: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                    <span class="meter-badge {{ line.meter_type }}">{{ line.meter_type|default:"unknown" }}</span>
+                                    <span class="stat-value">{{ line.display_counter }} views</span>
+                                </div>
+                                <div class="line-preview" title="{{ line.phrase }}">{{ line.phrase }}</div>
+                                <div style="font-size: 0.8rem; color: #999; margin-top: 5px;">
+                                    {{ line.syllable_count }} syllables | {{ line.metrical_feet }} feet
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="no-data">All lines have been displayed</div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="no-data">No display data available</div>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="stat-card" style="grid-column: 1 / -1;">
+            <div class="no-data">
+                <h2 style="color: #667eea; margin-bottom: 20px;">No Lines Available</h2>
+                <p>Upload some lines to see statistics!</p>
+                <a href="{% url 'corosolus:upload_lines' %}" style="display: inline-block; margin-top: 20px; padding: 12px 24px; background: #667eea; color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">Go to Upload Page</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

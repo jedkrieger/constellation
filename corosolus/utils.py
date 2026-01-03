@@ -137,6 +137,7 @@ def get_poetic_analysis(line):
         - rhyme (str): A string representing the rhyme sound of the last word.
         - syllable_count (int): Total number of syllables in the line.
         - metrical_feet (int): Number of metrical feet (pairs of syllables) in the line.
+        - unknown_words (str): Comma-separated list of words not found in CMU dictionary.
     """
     import re
 
@@ -163,8 +164,16 @@ def get_poetic_analysis(line):
     syllable_count = 0
     metrical_feet = 0
     meter_type = "unknown"
+    unknown_words = []
 
     try:
+        # Track which words are found and which are not
+        for word in words:
+            # Clean the word (remove non-alphabetic characters)
+            cleaned_word = re.sub(r'[^a-z]+$', '', word)
+            if cleaned_word and cleaned_word not in pronouncing_dict:
+                unknown_words.append(cleaned_word)
+
         # Get the phonetic transcription of each word
         phonetic_transcriptions = [pronouncing_dict[word][0] for word in words if word in pronouncing_dict]
 
@@ -198,8 +207,77 @@ def get_poetic_analysis(line):
         "meter_type": meter_type,
         "rhyme": rhyme,
         "syllable_count": syllable_count,
-        "metrical_feet": metrical_feet
+        "metrical_feet": metrical_feet,
+        "unknown_words": ", ".join(unknown_words)
     }
+
+def extract_fragment(phrase, original_syllable_count):
+    """
+    Extract a fragment from a phrase based on syllable count and meter type criteria.
+
+    The fragment should be:
+    - Less than half the syllable count of the original line
+    - Bounded by spaces (word or phrase)
+    - Preferably matching a known meter type (iambic, trochaic, anapestic, dactylic)
+
+    Args:
+    - phrase (str): The original phrase to extract from
+    - original_syllable_count (int): Syllable count of the original phrase
+
+    Returns:
+    - fragment (str): The extracted fragment, or None if extraction fails
+    """
+    import random
+
+    # Calculate target syllable count range
+    max_syllables = original_syllable_count // 2
+    if max_syllables < 1:
+        max_syllables = 1
+
+    target_syllables = random.randint(1, max_syllables)
+
+    # Split phrase into words
+    words = phrase.split()
+    if not words:
+        return None
+
+    # Known meter types to look for
+    known_meters = ['iambic', 'trochaic', 'anapestic', 'dactylic']
+
+    # Try to find fragments that match criteria
+    candidates = []
+
+    # Try different window sizes (1 word, 2 words, 3 words, etc.)
+    for window_size in range(1, len(words) + 1):
+        for i in range(len(words) - window_size + 1):
+            fragment_text = ' '.join(words[i:i + window_size])
+
+            # Analyze this fragment
+            analysis = get_poetic_analysis(fragment_text)
+
+            # Check if it meets criteria
+            if (analysis['syllable_count'] > 0 and
+                analysis['syllable_count'] <= target_syllables):
+
+                # Prefer fragments with known meter types
+                if analysis['meter_type'] in known_meters:
+                    candidates.append((fragment_text, analysis, True))  # True = has known meter
+                else:
+                    candidates.append((fragment_text, analysis, False))  # False = unknown meter
+
+    # If we found candidates with known meter types, prefer those
+    known_meter_candidates = [c for c in candidates if c[2]]
+    if known_meter_candidates:
+        # Return a random one from the known meter candidates
+        return random.choice(known_meter_candidates)[0]
+
+    # If we found any candidates at all, use them
+    if candidates:
+        return random.choice(candidates)[0]
+
+    # Fallback: just return a random word from the phrase
+    return random.choice(words) if words else None
+
 
 # Example Usage (uncomment to test)
 # if __name__ == '__main__':

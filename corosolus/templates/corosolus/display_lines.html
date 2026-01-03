@@ -18,23 +18,141 @@
             position: relative;
         }
 
+        /* Animated background */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background:
+                radial-gradient(circle at 20% 30%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(118, 75, 162, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(15, 52, 96, 0.1) 0%, transparent 50%);
+            animation: backgroundShift 30s ease-in-out infinite;
+            z-index: 0;
+        }
+
+        @keyframes backgroundShift {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(-5%, -5%) rotate(1deg); }
+            66% { transform: translate(5%, 5%) rotate(-1deg); }
+        }
+
+        /* Particle container */
+        #particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
         #line-display {
             position: absolute;
             white-space: nowrap;
             font-weight: 500;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
             opacity: 0;
-            transition: opacity 1s ease-in-out;
             max-width: 90vw;
             word-wrap: break-word;
             white-space: normal;
+            z-index: 10;
+            transition: all 1s ease-in-out;
         }
 
-        #line-display.fade-in {
+        /* Animation mode classes - must use #line-display for proper specificity */
+        #line-display.mode-fade.fade-in {
             opacity: 1;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3), 2px 2px 4px rgba(0, 0, 0, 0.5);
         }
 
-        #line-display.fade-out {
+        #line-display.mode-fade.fade-out {
+            opacity: 0;
+        }
+
+        #line-display.mode-slide.fade-in {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.4), 3px 3px 6px rgba(0, 0, 0, 0.6);
+        }
+
+        #line-display.mode-slide.fade-out {
+            opacity: 0;
+            transform: translateX(-100px) scale(0.9);
+        }
+
+        #line-display.mode-scale.fade-in {
+            opacity: 1;
+            transform: scale(1) rotate(0deg);
+            text-shadow: 0 0 40px rgba(255, 255, 255, 0.5), 4px 4px 8px rgba(0, 0, 0, 0.7);
+        }
+
+        #line-display.mode-scale.fade-out {
+            opacity: 0;
+            transform: scale(0.3) rotate(-5deg);
+        }
+
+        #line-display.mode-blur.fade-in {
+            opacity: 1;
+            filter: blur(0px);
+            transform: translateY(0);
+            text-shadow: 0 0 25px rgba(255, 255, 255, 0.35), 2px 2px 5px rgba(0, 0, 0, 0.55);
+        }
+
+        #line-display.mode-blur.fade-out {
+            opacity: 0;
+            filter: blur(10px);
+            transform: translateY(20px);
+        }
+
+        #line-display.mode-3d.fade-in {
+            opacity: 1;
+            transform: perspective(1000px) rotateY(0deg) translateZ(0);
+            text-shadow:
+                0 0 20px rgba(255, 255, 255, 0.3),
+                5px 5px 10px rgba(0, 0, 0, 0.8),
+                -2px -2px 5px rgba(255, 255, 255, 0.1);
+        }
+
+        #line-display.mode-3d.fade-out {
+            opacity: 0;
+            transform: perspective(1000px) rotateY(90deg) translateZ(-100px);
+        }
+
+        #line-display.mode-glow.fade-in {
+            opacity: 1;
+            animation: glow 2s ease-in-out infinite;
+            text-shadow:
+                0 0 10px currentColor,
+                0 0 20px currentColor,
+                0 0 30px currentColor,
+                2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        #line-display.mode-glow.fade-out {
+            opacity: 0;
+        }
+
+        @keyframes glow {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.3); }
+        }
+
+        #line-display.mode-typewriter.fade-in {
+            opacity: 1;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.25), 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        #line-display.mode-typewriter.fade-out {
             opacity: 0;
         }
 
@@ -49,6 +167,8 @@
             display: flex;
             gap: 10px;
             z-index: 1000;
+            flex-wrap: wrap;
+            max-width: 400px;
         }
 
         .controls button {
@@ -59,16 +179,22 @@
             border-radius: 5px;
             cursor: pointer;
             font-size: 14px;
-            transition: background 0.3s ease;
+            transition: all 0.3s ease;
         }
 
         .controls button:hover {
             background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
         }
 
         .controls button:disabled {
             opacity: 0.5;
             cursor: not-allowed;
+        }
+
+        .controls button.active {
+            background: rgba(102, 126, 234, 0.6);
+            border-color: rgba(102, 126, 234, 0.8);
         }
 
         .stats {
@@ -124,11 +250,19 @@
         }
 
         .stats.expanded .stats-content {
-            max-height: 200px;
+            max-height: 300px;
         }
 
         .stats-content div {
             margin-bottom: 5px;
+        }
+
+        .mode-indicator {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 12px;
+            opacity: 0.8;
         }
 
         .error-message {
@@ -143,10 +277,27 @@
             background: rgba(255, 0, 0, 0.2);
             border-radius: 10px;
             border: 2px solid rgba(255, 0, 0, 0.5);
+            z-index: 100;
+        }
+
+        /* Letter animation for typewriter mode */
+        @keyframes letterAppear {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .letter {
+            display: inline-block;
+            opacity: 0;
+        }
+
+        .letter.appear {
+            animation: letterAppear 0.1s forwards;
         }
     </style>
 </head>
 <body>
+    <div id="particles"></div>
     <div id="line-display"></div>
 
     <div class="stats expanded" id="stats" style="display: none;">
@@ -158,6 +309,7 @@
             <div id="line-number">-</div>
             <div id="meter-type">-</div>
             <div id="syllable-count">-</div>
+            <div class="mode-indicator" id="mode-indicator">Mode: Fade</div>
         </div>
     </div>
 
@@ -165,18 +317,122 @@
         <button id="start-btn" onclick="startDisplay()">Start</button>
         <button id="pause-btn" onclick="pauseDisplay()" disabled>Pause</button>
         <button id="next-btn" onclick="showNextLine()">Next</button>
+        <button id="mode-btn" onclick="cycleMode()">Change Effect</button>
+        <button id="particles-btn" onclick="toggleParticles()" class="active">Particles</button>
     </div>
 
     <script>
         let isRunning = false;
         let displayTimer = null;
         let currentLine = null;
+        let particlesEnabled = true;
+        let particleInterval = null;
+
+        // Animation modes
+        const modes = ['fade', 'slide', 'scale', 'blur', '3d', 'glow', 'typewriter'];
+        let currentMode = 0;
 
         const lineDisplay = document.getElementById('line-display');
         const startBtn = document.getElementById('start-btn');
         const pauseBtn = document.getElementById('pause-btn');
         const nextBtn = document.getElementById('next-btn');
+        const modeBtn = document.getElementById('mode-btn');
+        const particlesBtn = document.getElementById('particles-btn');
         const stats = document.getElementById('stats');
+        const modeIndicator = document.getElementById('mode-indicator');
+
+        // Particle system
+        function createParticle() {
+            if (!particlesEnabled) return;
+
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+
+            // Random size
+            const size = Math.random() * 3 + 1;
+            particle.style.width = size + 'px';
+            particle.style.height = size + 'px';
+
+            // Random starting position
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.top = '100%';
+
+            // Random opacity
+            particle.style.opacity = Math.random() * 0.5 + 0.1;
+
+            document.getElementById('particles').appendChild(particle);
+
+            // Animate upward
+            const duration = Math.random() * 10000 + 10000;
+            const drift = (Math.random() - 0.5) * 100;
+
+            particle.animate([
+                { transform: 'translateY(0) translateX(0)', opacity: particle.style.opacity },
+                { transform: `translateY(-100vh) translateX(${drift}px)`, opacity: 0 }
+            ], {
+                duration: duration,
+                easing: 'linear'
+            }).onfinish = () => particle.remove();
+        }
+
+        function startParticles() {
+            if (particleInterval) return;
+            particleInterval = setInterval(createParticle, 300);
+            // Create initial batch
+            for (let i = 0; i < 20; i++) {
+                setTimeout(createParticle, i * 150);
+            }
+        }
+
+        function stopParticles() {
+            if (particleInterval) {
+                clearInterval(particleInterval);
+                particleInterval = null;
+            }
+            // Clear existing particles
+            document.getElementById('particles').innerHTML = '';
+        }
+
+        function toggleParticles() {
+            particlesEnabled = !particlesEnabled;
+            if (particlesEnabled) {
+                particlesBtn.classList.add('active');
+                startParticles();
+            } else {
+                particlesBtn.classList.remove('active');
+                stopParticles();
+            }
+        }
+
+        function cycleMode() {
+            currentMode = (currentMode + 1) % modes.length;
+            const modeName = modes[currentMode];
+            modeIndicator.textContent = `Mode: ${modeName.charAt(0).toUpperCase() + modeName.slice(1)}`;
+
+            // Remove all mode classes
+            modes.forEach(mode => {
+                lineDisplay.classList.remove(`mode-${mode}`);
+            });
+
+            // Add current mode class
+            lineDisplay.classList.add(`mode-${modes[currentMode]}`);
+        }
+
+        function typewriterEffect(text) {
+            lineDisplay.innerHTML = '';
+            const letters = text.split('');
+
+            letters.forEach((letter, index) => {
+                const span = document.createElement('span');
+                span.className = 'letter';
+                span.textContent = letter;
+                lineDisplay.appendChild(span);
+
+                setTimeout(() => {
+                    span.classList.add('appear');
+                }, index * 50);
+            });
+        }
 
         function fetchAndDisplayLine() {
             // Fade out current line
@@ -202,12 +458,30 @@
 
                         currentLine = data;
 
-                        // Update line display with new random properties
-                        lineDisplay.textContent = data.phrase;
-                        lineDisplay.style.fontSize = data.font_size + 'px';
-                        lineDisplay.style.color = data.color;
-                        lineDisplay.style.left = data.position_x + '%';
-                        lineDisplay.style.top = data.position_y + '%';
+                        // Apply mode-specific display
+                        if (modes[currentMode] === 'typewriter') {
+                            lineDisplay.textContent = '';
+                            lineDisplay.style.fontSize = data.font_size + 'px';
+                            lineDisplay.style.color = data.color;
+                            lineDisplay.style.left = data.position_x + '%';
+                            lineDisplay.style.top = data.position_y + '%';
+
+                            typewriterEffect(data.phrase);
+                        } else {
+                            lineDisplay.textContent = data.phrase;
+                            lineDisplay.style.fontSize = data.font_size + 'px';
+                            lineDisplay.style.color = data.color;
+                            lineDisplay.style.left = data.position_x + '%';
+                            lineDisplay.style.top = data.position_y + '%';
+                        }
+
+                        // Randomly vary font weight
+                        const weights = [300, 400, 500, 600, 700];
+                        lineDisplay.style.fontWeight = weights[Math.floor(Math.random() * weights.length)];
+
+                        // Randomly vary letter spacing
+                        const spacings = ['-0.05em', '0', '0.05em', '0.1em', '0.15em'];
+                        lineDisplay.style.letterSpacing = spacings[Math.floor(Math.random() * spacings.length)];
 
                         // Update stats
                         document.getElementById('line-number').textContent =
@@ -221,7 +495,7 @@
                         lineDisplay.classList.remove('fade-out');
                         lineDisplay.classList.add('fade-in');
 
-                        // Schedule next line (1s fade in + 3s display + 1s fade out = 5s total)
+                        // Schedule next line
                         if (isRunning) {
                             displayTimer = setTimeout(fetchAndDisplayLine, 5000);
                         }
@@ -246,6 +520,14 @@
                 errorMsg.remove();
             }
 
+            // Start particles
+            if (particlesEnabled) {
+                startParticles();
+            }
+
+            // Set initial mode class
+            lineDisplay.classList.add(`mode-${modes[currentMode]}`);
+
             // Start displaying lines
             fetchAndDisplayLine();
         }
@@ -260,6 +542,9 @@
                 clearTimeout(displayTimer);
                 displayTimer = null;
             }
+
+            // Stop particles
+            stopParticles();
 
             // Fade out current line
             lineDisplay.classList.remove('fade-in');
@@ -287,11 +572,32 @@
                             }
 
                             currentLine = data;
-                            lineDisplay.textContent = data.phrase;
-                            lineDisplay.style.fontSize = data.font_size + 'px';
-                            lineDisplay.style.color = data.color;
-                            lineDisplay.style.left = data.position_x + '%';
-                            lineDisplay.style.top = data.position_y + '%';
+
+                            // Set initial mode class if not set
+                            if (!lineDisplay.className.includes('mode-')) {
+                                lineDisplay.classList.add(`mode-${modes[currentMode]}`);
+                            }
+
+                            if (modes[currentMode] === 'typewriter') {
+                                lineDisplay.textContent = '';
+                                lineDisplay.style.fontSize = data.font_size + 'px';
+                                lineDisplay.style.color = data.color;
+                                lineDisplay.style.left = data.position_x + '%';
+                                lineDisplay.style.top = data.position_y + '%';
+                                typewriterEffect(data.phrase);
+                            } else {
+                                lineDisplay.textContent = data.phrase;
+                                lineDisplay.style.fontSize = data.font_size + 'px';
+                                lineDisplay.style.color = data.color;
+                                lineDisplay.style.left = data.position_x + '%';
+                                lineDisplay.style.top = data.position_y + '%';
+                            }
+
+                            const weights = [300, 400, 500, 600, 700];
+                            lineDisplay.style.fontWeight = weights[Math.floor(Math.random() * weights.length)];
+
+                            const spacings = ['-0.05em', '0', '0.05em', '0.1em', '0.15em'];
+                            lineDisplay.style.letterSpacing = spacings[Math.floor(Math.random() * spacings.length)];
 
                             stats.style.display = 'block';
                             document.getElementById('line-number').textContent =
@@ -349,6 +655,12 @@
             } else if (e.code === 'ArrowRight' || e.code === 'Enter') {
                 e.preventDefault();
                 showNextLine();
+            } else if (e.code === 'KeyM') {
+                e.preventDefault();
+                cycleMode();
+            } else if (e.code === 'KeyP') {
+                e.preventDefault();
+                toggleParticles();
             }
         });
     </script>
