@@ -1,0 +1,300 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manage Texts - Ergot</title>
+    <link href="{% static "css/ergot.css" %}" rel="stylesheet">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        .nav-links {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .nav-links a {
+            color: #1976d2;
+            text-decoration: none;
+            margin-right: 15px;
+            font-size: 14px;
+        }
+
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
+
+        .upload-button {
+            background: #4caf50;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 4px;
+            display: inline-block;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .upload-button:hover {
+            background: #45a049;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            border-left: 4px solid #28a745;
+        }
+
+        .text-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .text-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            transition: box-shadow 0.3s;
+            overflow: hidden;
+        }
+
+        .text-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .text-header {
+            background: #f8f9fa;
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .text-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .text-meta {
+            font-size: 12px;
+            color: #777;
+        }
+
+        .text-preview {
+            padding: 15px;
+            font-family: monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #555;
+            max-height: 150px;
+            overflow: hidden;
+            position: relative;
+            background: #fafafa;
+        }
+
+        .text-preview::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: linear-gradient(transparent, #fafafa);
+        }
+
+        .text-preview.expanded {
+            max-height: none;
+        }
+
+        .text-preview.expanded::after {
+            display: none;
+        }
+
+        .text-actions {
+            padding: 15px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #1976d2;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1565c0;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #777;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state-text {
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .empty-state-subtext {
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .delete-form {
+            display: inline;
+        }
+
+        .char-count {
+            font-size: 12px;
+            color: #777;
+            margin-left: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Manage Texts</h1>
+
+        <div class="nav-links">
+            <a href="{% url 'ergot:dynamic_generate' %}">← Back to Dynamic Generator</a>
+            <a href="{% url 'ergot:gallery' %}">Gallery</a>
+            <a href="{% url 'ergot:upload_image' %}">Upload Image</a>
+            <a href="{% url 'ergot:manage_images' %}">Manage Images</a>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="success">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <a href="{% url 'ergot:upload_text' %}" class="upload-button">+ Upload New Text</a>
+
+        {% if texts %}
+            <div class="text-list">
+                {% for text in texts %}
+                    <div class="text-card">
+                        <div class="text-header">
+                            <div>
+                                <div class="text-name">{{ text.name }}</div>
+                            </div>
+                            <div class="char-count">{{ text.content|length|stringformat:"d" }} characters</div>
+                        </div>
+                        <div class="text-preview" id="preview-{{ text.id }}">
+                            {{ text.content|truncatewords:100 }}
+                        </div>
+                        <div class="text-actions">
+                            <a href="{% url 'ergot:dynamic_generate' %}?text_id={{ text.id }}" class="btn btn-primary">
+                                Use in Generator
+                            </a>
+                            <button type="button" class="btn btn-secondary" onclick="togglePreview({{ text.id }})">
+                                Show Full Text
+                            </button>
+                            <form method="POST" action="{% url 'ergot:delete_text' text.id %}" class="delete-form" onsubmit="return confirm('Are you sure you want to delete &quot;{{ text.name }}&quot;?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">📝</div>
+                <div class="empty-state-text">No texts saved yet</div>
+                <div class="empty-state-subtext">Upload your first text to get started</div>
+                <a href="{% url 'ergot:upload_text' %}" class="upload-button">Upload Text</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Store full text content for each text
+        const fullTexts = {
+            {% for text in texts %}
+            {{ text.id }}: `{{ text.content|escapejs }}`,
+            {% endfor %}
+        };
+
+        function togglePreview(textId) {
+            const previewDiv = document.getElementById(`preview-${textId}`);
+            const button = event.target;
+
+            if (previewDiv.classList.contains('expanded')) {
+                // Collapse
+                previewDiv.classList.remove('expanded');
+                previewDiv.textContent = fullTexts[textId].split(' ').slice(0, 100).join(' ') + '...';
+                button.textContent = 'Show Full Text';
+            } else {
+                // Expand
+                previewDiv.classList.add('expanded');
+                previewDiv.textContent = fullTexts[textId];
+                button.textContent = 'Show Less';
+            }
+        }
+    </script>
+</body>
+</html>

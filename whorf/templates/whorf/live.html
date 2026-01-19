@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whorf - Live Installation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        #container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        #main-display {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+            position: relative;
+        }
+
+        #processed-video {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        #controls {
+            background: #1a1a1a;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #4a9eff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #357abd;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-left: auto;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-label {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .status-value {
+            color: #4a9eff;
+            font-weight: 700;
+        }
+
+        .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #dc3545;
+        }
+
+        .indicator.active {
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        #video-source {
+            display: none;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #888;
+        }
+
+        .loading-spinner {
+            border: 4px solid #333;
+            border-top: 4px solid #4a9eff;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #transcript-display {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+            font-size: 14px;
+            color: #4a9eff;
+            display: none;
+        }
+
+        #transcript-display.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="main-display">
+            <div class="loading" id="loading">
+                <div class="loading-spinner"></div>
+                <p>Initializing camera and microphone...</p>
+            </div>
+            <img id="processed-video" alt="Processed video feed">
+            <video id="video-source" autoplay playsinline></video>
+            <div id="transcript-display"></div>
+        </div>
+
+        <div id="controls">
+            <button class="btn btn-primary" id="start-btn">Start</button>
+            <button class="btn btn-danger" id="stop-btn" style="display: none;">Stop</button>
+            <button class="btn btn-secondary" id="toggle-speech-btn">Enable Speech</button>
+            <button class="btn btn-secondary" id="toggle-transcript-btn">Show Transcript</button>
+            <a href="{% url 'whorf:settings' %}" class="btn btn-secondary">Settings</a>
+
+            <div class="status">
+                <div class="status-item">
+                    <div class="indicator" id="camera-indicator"></div>
+                    <span class="status-label">Camera</span>
+                </div>
+                <div class="status-item">
+                    <div class="indicator" id="mic-indicator"></div>
+                    <span class="status-label">Mic</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Words:</span>
+                    <span class="status-value" id="word-count">{{ word_count }}</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">FPS:</span>
+                    <span class="status-value" id="fps-display">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video-source');
+        const processedImg = document.getElementById('processed-video');
+        const loading = document.getElementById('loading');
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const toggleSpeechBtn = document.getElementById('toggle-speech-btn');
+        const toggleTranscriptBtn = document.getElementById('toggle-transcript-btn');
+        const transcriptDisplay = document.getElementById('transcript-display');
+        const cameraIndicator = document.getElementById('camera-indicator');
+        const micIndicator = document.getElementById('mic-indicator');
+        const wordCountEl = document.getElementById('word-count');
+        const fpsDisplay = document.getElementById('fps-display');
+
+        // ============================================================
+        // STATE VARIABLES
+        // ============================================================
+        let stream = null;                    // WebRTC video stream
+        let processingInterval = null;        // Interval ID for frame capture loop
+        let recognition = null;               // Web Speech API recognition object
+        let speechEnabled = false;            // Whether speech recognition is active
+        let transcriptVisible = false;        // Whether transcript overlay is visible
+        let frameCount = 0;                   // Frames processed in current second
+        let lastFpsUpdate = Date.now();       // Last time FPS was calculated
+
+        // Asynchronous processing controls (NEW - improves responsiveness)
+        let isProcessing = false;             // Track if currently processing a frame
+                                              // Prevents overwhelming server with requests
+        let frameQueue = 0;                   // Reserved for future use
+        let skippedFrames = 0;               // Count frames skipped due to slow processing
+                                              // Logged to console for performance monitoring
+
+        // Initialize
+        async function init() {
+            try {
+                // Request camera access
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: false
+                });
+                video.srcObject = stream;
+                cameraIndicator.classList.add('active');
+                loading.style.display = 'none';
+            } catch (err) {
+                console.error('Error accessing camera:', err);
+                loading.innerHTML = '<p>Error: Could not access camera. Please grant permission.</p>';
+            }
+        }
+
+        // Speech recognition setup
+        function setupSpeechRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                alert('Speech recognition not supported. Please use Chrome or Edge.');
+                return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onresult = async (event) => {
+                const transcript = event.results[event.results.length - 1][0].transcript;
+                console.log('Transcribed:', transcript);
+
+                // Update transcript display
+                if (transcriptVisible) {
+                    transcriptDisplay.textContent = transcript + ' ' + transcriptDisplay.textContent.substring(0, 200);
+                }
+
+                // Send words to server
+                try {
+                    const formData = new FormData();
+                    formData.append('words', transcript);
+
+                    const response = await fetch('{% url "whorf:add_word" %}', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        wordCountEl.textContent = data.word_count;
+                    }
+                } catch (err) {
+                    console.error('Error sending words:', err);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+            };
+
+            recognition.onend = () => {
+                if (speechEnabled) {
+                    recognition.start(); // Restart if still enabled
+                }
+            };
+        }
+
+        // Toggle speech recognition
+        toggleSpeechBtn.addEventListener('click', () => {
+            if (!recognition) {
+                setupSpeechRecognition();
+            }
+
+            speechEnabled = !speechEnabled;
+
+            if (speechEnabled) {
+                recognition.start();
+                micIndicator.classList.add('active');
+                toggleSpeechBtn.textContent = 'Disable Speech';
+            } else {
+                recognition.stop();
+                micIndicator.classList.remove('active');
+                toggleSpeechBtn.textContent = 'Enable Speech';
+            }
+        });
+
+        // Toggle transcript display
+        toggleTranscriptBtn.addEventListener('click', () => {
+            transcriptVisible = !transcriptVisible;
+            if (transcriptVisible) {
+                transcriptDisplay.classList.add('show');
+                toggleTranscriptBtn.textContent = 'Hide Transcript';
+            } else {
+                transcriptDisplay.classList.remove('show');
+                toggleTranscriptBtn.textContent = 'Show Transcript';
+            }
+        });
+
+        // ============================================================
+        // PROCESS FRAME (WITH ASYNC OPTIMIZATION)
+        // ============================================================
+        // This function captures a video frame and sends it to the server
+        // for processing. It uses asynchronous processing to prevent blocking
+        // and automatically skips frames when the server is busy.
+        //
+        // KEY IMPROVEMENTS FOR REAL-TIME RESPONSIVENESS:
+        // 1. Non-blocking: Doesn't wait for one frame before capturing next
+        // 2. Frame skipping: Automatically skips when processing is behind
+        // 3. Performance monitoring: Logs skipped frames to console
+        // 4. Reduced JPEG quality: 0.7 instead of 0.8 for faster upload
+        //
+        async function processFrame() {
+            // ============================================================
+            // STEP 1: Check if already processing (prevents overwhelming server)
+            // ============================================================
+            // If the previous frame is still being processed by the server,
+            // skip this frame to maintain responsiveness. This is better than
+            // queueing up frames which would increase latency.
+            if (isProcessing) {
+                skippedFrames++;  // Track for performance monitoring
+                return;           // Exit immediately, don't process this frame
+            }
+
+            // Mark as processing to prevent concurrent requests
+            isProcessing = true;
+
+            try {
+                // ============================================================
+                // STEP 2: Capture current video frame to canvas
+                // ============================================================
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0);
+
+                // ============================================================
+                // STEP 3: Convert to JPEG with reduced quality for speed
+                // ============================================================
+                // Quality 0.7 (was 0.8) reduces file size by ~30% with minimal
+                // visible quality loss, speeding up upload to server
+                const frameData = canvas.toDataURL('image/jpeg', 0.7);
+
+                // ============================================================
+                // STEP 4: Send to server for processing
+                // ============================================================
+                const formData = new FormData();
+                formData.append('frame', frameData);
+
+                // Fetch is async - server processes while we continue
+                const response = await fetch('{% url "whorf:process_frame" %}', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                // ============================================================
+                // STEP 5: Update display with processed frame
+                // ============================================================
+                if (data.success) {
+                    // Display processed frame
+                    processedImg.src = data.image;
+                    wordCountEl.textContent = data.word_count;
+
+                    // ============================================================
+                    // STEP 6: Calculate and display FPS
+                    // ============================================================
+                    frameCount++;
+                    const now = Date.now();
+                    if (now - lastFpsUpdate > 1000) {
+                        const fps = (frameCount / ((now - lastFpsUpdate) / 1000)).toFixed(1);
+                        fpsDisplay.textContent = fps;
+
+                        // Log performance metrics if frames were skipped
+                        // This helps diagnose performance issues
+                        if (skippedFrames > 0) {
+                            console.log(`Performance: ${fps} fps, ${skippedFrames} frames skipped in last second`);
+                            skippedFrames = 0;
+                        }
+
+                        frameCount = 0;
+                        lastFpsUpdate = now;
+                    }
+                }
+            } catch (err) {
+                console.error('Error processing frame:', err);
+            } finally {
+                // ============================================================
+                // STEP 7: Mark processing complete
+                // ============================================================
+                // Allow next frame to be processed
+                isProcessing = false;
+            }
+        }
+
+        // Start processing
+        startBtn.addEventListener('click', () => {
+            const targetFps = {{ settings.target_fps }};
+            const interval = 1000 / targetFps;
+
+            processingInterval = setInterval(processFrame, interval);
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'block';
+        });
+
+        // Stop processing
+        stopBtn.addEventListener('click', () => {
+            if (processingInterval) {
+                clearInterval(processingInterval);
+                processingInterval = null;
+            }
+            startBtn.style.display = 'block';
+            stopBtn.style.display = 'none';
+        });
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>

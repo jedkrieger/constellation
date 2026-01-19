@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whorf Settings</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #2a2a2a;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #4a9eff;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .nav-links {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #3a3a3a;
+        }
+
+        .nav-links a {
+            color: #4a9eff;
+            text-decoration: none;
+            margin-right: 20px;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: #357abd;
+        }
+
+        .form-section {
+            margin-bottom: 40px;
+        }
+
+        .form-section h2 {
+            color: #4a9eff;
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3a3a3a;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            color: #b0b0b0;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input[type="number"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 12px;
+            background: #1a1a1a;
+            border: 2px solid #3a3a3a;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus,
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+
+        .input-hint {
+            display: block;
+            color: #666;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 2px solid #3a3a3a;
+        }
+
+        .btn {
+            padding: 14px 30px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: #4a9eff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #357abd;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .performance-info {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #4a9eff;
+        }
+
+        .performance-info h3 {
+            color: #4a9eff;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .performance-info ul {
+            color: #888;
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+
+        .performance-info li {
+            margin-bottom: 8px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .slider-container input[type="number"] {
+            width: 100px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            background: #3a3a3a;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #4a9eff;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #4a9eff;
+            cursor: pointer;
+            border-radius: 50%;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Installation Settings</h1>
+        <p class="subtitle">Adjust rendering and performance parameters</p>
+
+        <div class="nav-links">
+            <a href="{% url 'whorf:live' %}">← Back to Live View</a>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="form-section">
+                <h2>Rendering Settings</h2>
+
+                <div class="form-group">
+                    <label for="font_size">Font Size (pixels)</label>
+                    <div class="slider-container">
+                        <input type="range" min="5" max="30" value="{{ settings.font_size }}"
+                               id="font_size_slider" oninput="updateValue('font_size', this.value)">
+                        <input type="number" name="font_size" id="font_size"
+                               min="5" max="30" value="{{ settings.font_size }}"
+                               oninput="updateSlider('font_size_slider', this.value)">
+                    </div>
+                    <span class="input-hint">Smaller = finer detail, Larger = more readable text</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="pixel_size">Pixel Block Size</label>
+                    <div class="slider-container">
+                        <input type="range" min="5" max="40" value="{{ settings.pixel_size }}"
+                               id="pixel_size_slider" oninput="updateValue('pixel_size', this.value)">
+                        <input type="number" name="pixel_size" id="pixel_size"
+                               min="5" max="40" value="{{ settings.pixel_size }}"
+                               oninput="updateSlider('pixel_size_slider', this.value)">
+                    </div>
+                    <span class="input-hint">Larger = faster processing, more abstract</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="threshold">Brightness Threshold</label>
+                    <div class="slider-container">
+                        <input type="range" min="0" max="255" value="{{ settings.threshold }}"
+                               id="threshold_slider" oninput="updateValue('threshold', this.value)">
+                        <input type="number" name="threshold" id="threshold"
+                               min="0" max="255" value="{{ settings.threshold }}"
+                               oninput="updateSlider('threshold_slider', this.value)">
+                    </div>
+                    <span class="input-hint">Higher = more text coverage</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="contrast_factor">Contrast Factor</label>
+                    <div class="slider-container">
+                        <input type="range" min="0.5" max="2.0" step="0.1" value="{{ settings.contrast_factor }}"
+                               id="contrast_slider" oninput="updateValue('contrast_factor', this.value)">
+                        <input type="number" name="contrast_factor" id="contrast_factor"
+                               min="0.5" max="2.0" step="0.1" value="{{ settings.contrast_factor }}"
+                               oninput="updateSlider('contrast_slider', this.value)">
+                    </div>
+                    <span class="input-hint">1.0 = original, >1.0 = more contrast</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="text_alignment">Text Alignment</label>
+                    <select name="text_alignment" id="text_alignment">
+                        <option value="left" {% if settings.text_alignment == 'left' %}selected{% endif %}>Left</option>
+                        <option value="center" {% if settings.text_alignment == 'center' %}selected{% endif %}>Center</option>
+                        <option value="right" {% if settings.text_alignment == 'right' %}selected{% endif %}>Right</option>
+                    </select>
+                    <span class="input-hint">Character position within pixel blocks</span>
+                </div>
+
+                <div class="form-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" name="enable_transparency" id="enable_transparency"
+                               {% if settings.enable_transparency %}checked{% endif %}>
+                        <label for="enable_transparency">Enable Transparency (recommended for smooth tones)</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2>Performance Settings</h2>
+
+                <div class="form-group">
+                    <label for="target_fps">Target FPS (Frames Per Second)</label>
+                    <div class="slider-container">
+                        <input type="range" min="5" max="30" value="{{ settings.target_fps }}"
+                               id="target_fps_slider" oninput="updateValue('target_fps', this.value)">
+                        <input type="number" name="target_fps" id="target_fps"
+                               min="5" max="30" value="{{ settings.target_fps }}"
+                               oninput="updateSlider('target_fps_slider', this.value)">
+                    </div>
+                    <span class="input-hint">Higher = smoother but more CPU intensive</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="resolution_scale">Processing Resolution Scale</label>
+                    <div class="slider-container">
+                        <input type="range" min="0.3" max="1.0" step="0.1" value="{{ settings.resolution_scale }}"
+                               id="resolution_slider" oninput="updateValue('resolution_scale', this.value)">
+                        <input type="number" name="resolution_scale" id="resolution_scale"
+                               min="0.3" max="1.0" step="0.1" value="{{ settings.resolution_scale }}"
+                               oninput="updateSlider('resolution_slider', this.value)">
+                    </div>
+                    <span class="input-hint">Lower = faster (processes at reduced resolution then upscales)</span>
+                </div>
+
+                <div class="performance-info">
+                    <h3>Performance Tips</h3>
+                    <ul>
+                        <li><strong>For smooth real-time:</strong> Resolution scale 0.3-0.5, Pixel size 15-20, FPS 10-12</li>
+                        <li><strong>For better quality:</strong> Resolution scale 0.7-1.0, Pixel size 8-12, FPS 8-10</li>
+                        <li><strong>For maximum speed:</strong> Resolution scale 0.3, Pixel size 25-30, FPS 8</li>
+                        <li><strong>CPU usage:</strong> Lower FPS and resolution to reduce load</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+                <a href="{% url 'whorf:live' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function updateValue(id, value) {
+            document.getElementById(id).value = value;
+        }
+
+        function updateSlider(id, value) {
+            document.getElementById(id).value = value;
+        }
+    </script>
+</body>
+</html>

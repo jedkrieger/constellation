@@ -25,6 +25,7 @@ urlpatterns = [
     path('corosolus/', include('corosolus.urls', namespace='corosolus')),
     path('ergot/', include('ergot.urls', namespace='ergot')),
     path('lexicon/', include('lexicon.urls', namespace='lexicon')),
+    path('whorf/', include('whorf.urls', namespace='whorf')),
 ]
 
 # Serve media files during development

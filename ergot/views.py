@@ -1,4 +1,7 @@
 from django.shortcuts import render, redirect
+from django.http import JsonResponse
+from django.views.decorators.http import require_http_methods
+from django.contrib import messages
 from.models import Text, Image, GeneratedImage
 from.forms import GenerateImageForm, SaveImageForm
 import cv2
@@ -6,6 +9,9 @@ import numpy as np
 from PIL import Image as PILImage, ImageDraw, ImageFont
 import os
 import logging
+import json
+import base64
+from io import BytesIO
 
 # ============================================================================
 # ERGOT VIEWS
@@ -89,74 +95,30 @@ def apply_dithering(image, levels=8):
 # MAIN PORTRAIT GENERATION FUNCTION
 # ============================================================================
 
-def generate_text_based_image(image_path, text, font_size, threshold, contrast_factor, pixel_size,
-                               line_spacing, text_spacing, letter_spacing, scale_multiplier, text_alignment, grayscale_map, font_style,
-                               output_width, output_height, enable_dithering=False, dithering_levels=8,
-                               enable_variable_weight=False, font_weight_variation=0.3,
-                               enable_transparency=False, transparency_strength=1.0,
-                               enable_multipass=False, multipass_layers=2,
-                               enable_stroke=False, stroke_threshold=100, stroke_width=1,
-                               enable_kerning=False, kerning_strength=3):
+def render_text_based_image(image_path, text, font_size, threshold, contrast_factor, pixel_size,
+                            line_spacing, text_spacing, letter_spacing, scale_multiplier, text_alignment, grayscale_map, font_style,
+                            output_width, output_height, enable_dithering=False, dithering_levels=8,
+                            enable_variable_weight=False, font_weight_variation=0.3,
+                            enable_transparency=False, transparency_strength=1.0,
+                            enable_multipass=False, multipass_layers=2,
+                            enable_stroke=False, stroke_threshold=100, stroke_width=1,
+                            enable_kerning=False, kerning_strength=3):
     """
-    Generate a text-based portrait from an image and text string.
+    Render a text-based portrait and return the PIL Image object.
 
-    This is the core function that transforms an input image into a portrait
-    made entirely of text characters. The brightness of each pixel determines
-    which character is placed and how dark/light it appears.
-
-    The function supports numerous parameters for fine-tuning the output,
-    including spacing controls, alignment, grayscale mapping, and advanced
-    tonal enhancements like dithering, variable font weights, transparency,
-    multi-pass rendering, stroke outlines, and kerning variation.
+    This function contains the core rendering logic shared by both preview and HQ generation.
+    It performs all the image processing and character rendering but does NOT save to disk.
 
     Args:
-        image_path (str): Filesystem path to source image
-        text (str): Text string to use for rendering
-        font_size (int): Size of characters in pixels (5-50)
-        threshold (int): Brightness cutoff; pixels darker than this get text (0-255)
-        contrast_factor (float): Contrast multiplier applied to source image (0.5-2.0)
-        pixel_size (int): Size of pixel blocks; larger = more abstract (5-50)
-        line_spacing (int): Vertical spacing between rows in pixels (0-10)
-        text_spacing (int): Horizontal offset applied when drawing characters (0-10)
-        letter_spacing (int): Uniform horizontal spacing between characters (-10 to 20)
-        scale_multiplier (float): Final output scaling factor (0.5-3.0)
-        text_alignment (str): Horizontal alignment within pixel blocks ('left', 'center', 'right')
-        grayscale_map (str): Brightness mapping method ('linear' or 'logarithmic')
-        font_style (str): Path to TrueType font file (.ttf)
-        output_width (int): Target output width in pixels (None = auto)
-        output_height (int): Target output height in pixels (None = auto)
-        enable_dithering (bool): Apply Floyd-Steinberg dithering
-        dithering_levels (int): Number of quantization levels for dithering (2-16)
-        enable_variable_weight (bool): Use different font sizes for different brightnesses
-        font_weight_variation (float): Amount of font size variation (0.1-1.0)
-        enable_transparency (bool): Use alpha transparency for smoother gradations
-        transparency_strength (float): Alpha multiplier (0.3-1.0)
-        enable_multipass (bool): Render multiple layers for depth
-        multipass_layers (int): Number of rendering passes (2-4)
-        enable_stroke (bool): Add outlines to dark characters
-        stroke_threshold (int): Brightness below which stroke is applied (0-255)
-        stroke_width (int): Thickness of stroke in pixels (1-3)
-        enable_kerning (bool): Vary spacing based on brightness
-        kerning_strength (int): Maximum spacing adjustment in pixels (1-10)
+        Same as generate_text_based_image()
 
     Returns:
-        str: URL path to the generated image (e.g., '/media/generated_images/portrait_123456.png')
+        PIL.Image: The rendered text portrait as a PIL Image object (grayscale)
 
-    Processing Pipeline:
-        1. Load and preprocess image (grayscale, contrast, resize, pixelate)
-        2. Apply optional dithering to grayscale values
-        3. Create brightness mask based on threshold
-        4. Apply grayscale mapping (linear or logarithmic)
-        5. Set up canvas (RGBA if transparency, grayscale otherwise)
-        6. Load fonts (primary + optional light/medium for variable weight)
-        7. Iterate through pixels and render characters based on brightness
-        8. Apply optional scaling to final output
-        9. Save to media/generated_images/ and return URL path
-
-    Text Handling:
-        - Text automatically repeats if shorter than needed (using modulo operator)
-        - Text is truncated if longer than needed
-        - Statistics logged about text usage (repetitions or truncation)
+    Note:
+        This function is used by:
+        - generate_text_based_image() - renders, saves to disk, returns URL
+        - generate_preview_api() - renders, converts to base64, returns for display
     """
 
     # ========================================================================
@@ -503,10 +465,54 @@ def generate_text_based_image(image_path, text, font_size, threshold, contrast_f
         logger.info(f"Scaled image from {original_size} to {(new_width, new_height)} (multiplier: {scale_multiplier})")
 
     # ========================================================================
-    # STEP 12: SAVE IMAGE TO DISK
+    # RETURN PIL IMAGE OBJECT
+    # ========================================================================
+    # This allows the caller to either save it or convert it to base64
+    # ========================================================================
+
+    return text_image
+
+
+def generate_text_based_image(image_path, text, font_size, threshold, contrast_factor, pixel_size,
+                               line_spacing, text_spacing, letter_spacing, scale_multiplier, text_alignment, grayscale_map, font_style,
+                               output_width, output_height, enable_dithering=False, dithering_levels=8,
+                               enable_variable_weight=False, font_weight_variation=0.3,
+                               enable_transparency=False, transparency_strength=1.0,
+                               enable_multipass=False, multipass_layers=2,
+                               enable_stroke=False, stroke_threshold=100, stroke_width=1,
+                               enable_kerning=False, kerning_strength=3):
+    """
+    Generate a text-based portrait, save to disk, and return the URL.
+
+    This is a wrapper around render_text_based_image() that:
+    1. Calls render_text_based_image() to create the PIL Image
+    2. Saves the image to disk with a unique filename
+    3. Returns the URL path to the saved image
+
+    Args:
+        Same as render_text_based_image()
+
+    Returns:
+        str: URL path to the saved image (e.g., '/media/generated_images/portrait_123456.png')
+    """
+    # Render the image using the core rendering function
+    text_image = render_text_based_image(
+        image_path, text, font_size, threshold, contrast_factor, pixel_size,
+        line_spacing, text_spacing, letter_spacing, scale_multiplier, text_alignment, grayscale_map, font_style,
+        output_width, output_height, enable_dithering, dithering_levels,
+        enable_variable_weight, font_weight_variation,
+        enable_transparency, transparency_strength,
+        enable_multipass, multipass_layers,
+        enable_stroke, stroke_threshold, stroke_width,
+        enable_kerning, kerning_strength
+    )
+
+    # ========================================================================
+    # SAVE IMAGE TO DISK
     # ========================================================================
 
     from django.conf import settings
+    import time
 
     # Create generated_images directory if it doesn't exist
     generated_images_dir = os.path.join(settings.MEDIA_ROOT, 'generated_images')
@@ -514,7 +520,6 @@ def generate_text_based_image(image_path, text, font_size, threshold, contrast_f
 
     # Generate unique filename using Unix timestamp
     # Format: portrait_1234567890.png
-    import time
     filename = f'portrait_{int(time.time())}.png'
     file_path = os.path.join(generated_images_dir, filename)
 
@@ -669,10 +674,32 @@ def generate_image_view(request):
 
                 font_style = temp_font_path
             else:
-                # DEFAULT SYSTEM FONT
-                # Arial Bold is available on macOS by default
-                # TODO: Add cross-platform font detection
-                font_style = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+                # DEFAULT SYSTEM FONT - Cross-platform detection
+                import platform
+                system = platform.system()
+
+                if system == 'Darwin':  # macOS
+                    font_style = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+                elif system == 'Windows':
+                    font_style = "C:/Windows/Fonts/arialbd.ttf"  # Arial Bold
+                elif system == 'Linux':
+                    # Try common Linux font paths
+                    linux_fonts = [
+                        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                        "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf"
+                    ]
+                    font_style = None
+                    for font_path in linux_fonts:
+                        if os.path.exists(font_path):
+                            font_style = font_path
+                            break
+                    if not font_style:
+                        # Fallback to first available
+                        font_style = linux_fonts[0]
+                else:
+                    # Unknown system - try macOS path as fallback
+                    font_style = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
 
             # ----------------------------------------------------------------
             # STEP 5: Extract Advanced Enhancement Parameters
@@ -846,62 +873,1080 @@ def save_image_view(request):
     It stores the portrait along with all generation parameters for future reference
     and potential regeneration.
 
-    NOTE: This function is currently not fully implemented.
-    TODO: Implement proper image file handling and parameter storage.
+    NOTE: This function saves generated images from the legacy form-based interface.
+    For the dynamic interface, use the HQ generation API which saves automatically.
 
     Args:
-        request (HttpRequest): Django request object
-                              Expected POST data includes:
+        request (HttpRequest): Django request object containing:
                               - name: User-provided name for the portrait
-                              - image_name: Name of source image
-                              - text_name: Name of source text
-                              - All generation parameters (hidden fields from form)
+                              - generated_image_path: Path to the generated image (from session)
+                              - image_id: ID of source image (optional)
+                              - text_id: ID of source text (optional)
+                              - All generation parameters
 
     Returns:
-        HttpResponse: Redirect to generate_image view
-
-    Current Limitations:
-        - Hardcoded temp image path instead of actual generated image
-        - Doesn't store all advanced enhancement parameters
-        - No error handling for missing Image/Text objects
-        - No user feedback on success/failure
+        HttpResponse: Redirect with success/error message
     """
 
     if request.method == 'POST':
         form = SaveImageForm(request.POST)
 
         if form.is_valid():
-            # Extract user-provided name
-            name = form.cleaned_data['name']
+            try:
+                name = form.cleaned_data['name']
 
-            # Create GeneratedImage record
-            # TODO: This implementation has several issues:
-            # 1. 'generated_images/temp_image.png' is hardcoded (should use actual generated image)
-            # 2. Image.objects.get(name=...) will fail if image was uploaded (not in DB)
-            # 3. Text.objects.get(name=...) will fail if text was typed in (not in DB)
-            # 4. Only stores basic parameters, not advanced enhancements
-            # 5. No error handling for DoesNotExist exceptions
-            generated_image = GeneratedImage(
-                name=name,
-                image='generated_images/temp_image.png',  # FIXME: Use actual image
-                original_image=Image.objects.get(name=request.POST['image_name']),  # FIXME: Handle uploads
-                text=Text.objects.get(name=request.POST['text_name']),  # FIXME: Handle typed text
-                font_size=request.POST['font_size'],
-                threshold=request.POST['threshold'],
-                contrast_factor=request.POST['contrast_factor'],
-                pixel_size=request.POST['pixel_size'],
-                line_spacing=request.POST['line_spacing'],
-                text_spacing=request.POST['text_spacing'],
-                text_alignment=request.POST['text_alignment'],
-                grayscale_map=request.POST['grayscale_map']
-                # TODO: Add letter_spacing, scale_multiplier, and all advanced parameters
+                # Get the generated image path from session or POST
+                generated_image_path = request.session.get('last_generated_image')
+                if not generated_image_path:
+                    generated_image_path = request.POST.get('generated_image_path')
+
+                if not generated_image_path:
+                    messages.error(request, 'No generated image found. Please generate an image first.')
+                    return redirect('ergot:generate_image')
+
+                # Get source image and text (may be None if uploaded/typed)
+                source_image = None
+                source_text = None
+
+                image_id = request.POST.get('image_id')
+                if image_id:
+                    try:
+                        source_image = Image.objects.get(id=image_id)
+                    except Image.DoesNotExist:
+                        pass
+
+                text_id = request.POST.get('text_id')
+                if text_id:
+                    try:
+                        source_text = Text.objects.get(id=text_id)
+                    except Text.DoesNotExist:
+                        pass
+
+                # Extract all parameters with safe defaults
+                font_size = int(request.POST.get('font_size', 10))
+                pixel_size = int(request.POST.get('pixel_size', 10))
+                threshold = int(request.POST.get('threshold', 240))
+                contrast_factor = float(request.POST.get('contrast_factor', 1.0))
+                line_spacing = int(request.POST.get('line_spacing', 0))
+                text_spacing = int(request.POST.get('text_spacing', 0))
+                text_alignment = request.POST.get('text_alignment', 'center')
+                grayscale_map = request.POST.get('grayscale_map', 'linear')
+
+                # Create GeneratedImage record
+                generated_image = GeneratedImage(
+                    name=name,
+                    image=generated_image_path,
+                    original_image=source_image,
+                    text=source_text,
+                    font_size=font_size,
+                    pixel_size=pixel_size,
+                    threshold=threshold,
+                    contrast_factor=contrast_factor,
+                    line_spacing=line_spacing,
+                    text_spacing=text_spacing,
+                    text_alignment=text_alignment,
+                    grayscale_map=grayscale_map
+                )
+                generated_image.save()
+
+                messages.success(request, f'Image "{name}" saved successfully!')
+                return redirect('ergot:generate_image')
+
+            except Exception as e:
+                logger.error(f"Error saving image: {e}")
+                messages.error(request, f'Error saving image: {str(e)}')
+                return redirect('ergot:generate_image')
+
+    # If not POST or form invalid
+    if form.errors:
+        for error in form.errors.values():
+            messages.error(request, error)
+
+    return redirect('ergot:generate_image')
+
+
+# ============================================================================
+# DYNAMIC PREVIEW API
+# ============================================================================
+
+def generate_fast_preview(image_path, text, font_size, threshold, contrast_factor, pixel_size,
+                          line_spacing, text_spacing, letter_spacing, scale_multiplier,
+                          text_alignment, grayscale_map, font_style):
+    """
+    Generate a fast, low-quality preview for real-time feedback.
+
+    This is an optimized version of generate_text_based_image that:
+    - Uses smaller resolution (50% of original)
+    - Skips advanced enhancements (dithering, multipass, etc.)
+    - Uses faster processing methods
+    - Returns base64-encoded image for immediate display
+
+    Args:
+        Same as generate_text_based_image, but only basic parameters
+
+    Returns:
+        str: Base64-encoded PNG image data (data:image/png;base64,...)
+    """
+    # Load and preprocess image (downscaled for speed)
+    image = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+    image = np.clip(image * contrast_factor, 0, 255).astype(np.uint8)
+
+    # Downscale to 50% for faster processing
+    height, width = image.shape
+    preview_width = width // 2
+    preview_height = height // 2
+    image = cv2.resize(image, (preview_width, preview_height), interpolation=cv2.INTER_AREA)
+
+    height, width = image.shape
+
+    # Pixelation
+    small_image = cv2.resize(image, (width // pixel_size, height // pixel_size),
+                            interpolation=cv2.INTER_LINEAR)
+    grayscale_values = cv2.resize(small_image, (width // pixel_size, height // pixel_size))
+
+    # Create mask
+    mask = grayscale_values < threshold
+
+    # Apply grayscale mapping
+    if grayscale_map == 'logarithmic':
+        grayscale_values = np.log1p(grayscale_values) / np.log1p(255) * 255
+
+    # Create canvas (always grayscale for speed)
+    text_image = PILImage.new('L', (width, height), color=255)
+    draw = ImageDraw.Draw(text_image)
+
+    # Load font
+    try:
+        font = ImageFont.truetype(font_style, font_size)
+    except:
+        font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", font_size)
+
+    # Render text
+    text_index = 0
+    for i in range(grayscale_values.shape[0]):
+        for j in range(grayscale_values.shape[1]):
+            if mask[i, j]:
+                brightness = grayscale_values[i, j]
+                char = text[text_index % len(text)]
+                text_index += 1
+
+                # Calculate position
+                x = j * pixel_size
+                y = i * (pixel_size + line_spacing)
+                x += j * letter_spacing
+
+                # Apply alignment
+                if text_alignment == 'center':
+                    x += (pixel_size - font_size) // 2
+                elif text_alignment == 'right':
+                    x += pixel_size - font_size
+
+                # Calculate color
+                color = int((brightness / 255) * 255)
+
+                # Draw character
+                draw.text((x + text_spacing, y), char, font=font, fill=color)
+
+    # Apply scale multiplier if needed
+    if scale_multiplier != 1.0:
+        new_width = int(width * scale_multiplier)
+        new_height = int(height * scale_multiplier)
+        text_image = text_image.resize((new_width, new_height), PILImage.LANCZOS)
+
+    # Convert to base64
+    buffer = BytesIO()
+    text_image.save(buffer, format='PNG')
+    img_str = base64.b64encode(buffer.getvalue()).decode()
+
+    return f"data:image/png;base64,{img_str}"
+
+
+@require_http_methods(["POST"])
+def generate_preview_api(request):
+    """
+    API endpoint for dynamic preview generation.
+
+    Accepts JSON parameters and returns a fast preview as base64-encoded image.
+    This endpoint is optimized for real-time updates from the frontend.
+
+    Request body (JSON):
+        - image_path: Path to source image
+        - text: Text content
+        - All rendering parameters
+
+    Returns:
+        JsonResponse with:
+        - success: Boolean
+        - image_data: Base64-encoded image or error message
+        - generation_time: Time taken to generate (for debugging)
+    """
+    import time
+    start_time = time.time()
+
+    try:
+        # Parse JSON request body
+        params = json.loads(request.body)
+
+        # Extract parameters with defaults
+        image_path = params.get('image_path')
+        text = params.get('text', '')
+
+        # Validate required fields
+        if not image_path:
+            return JsonResponse({
+                'success': False,
+                'error': 'No image path provided'
+            }, status=400)
+
+        if not text or len(text.strip()) == 0:
+            return JsonResponse({
+                'success': False,
+                'error': 'No text provided'
+            }, status=400)
+
+        # Extract all parameters with defaults matching form defaults
+        font_size = int(params.get('font_size', 10))
+        pixel_size = int(params.get('pixel_size', 10))
+        threshold = int(params.get('threshold', 240))
+        contrast_factor = float(params.get('contrast_factor', 1.0))
+        line_spacing = int(params.get('line_spacing', 0))
+        text_spacing = int(params.get('text_spacing', 0))
+        letter_spacing = int(params.get('letter_spacing', 0))
+        scale_multiplier = float(params.get('scale_multiplier', 1.0))
+        text_alignment = params.get('text_alignment', 'center')
+        grayscale_map = params.get('grayscale_map', 'linear')
+        font_style = params.get('font_style', '/System/Library/Fonts/Supplemental/Arial Bold.ttf')
+
+        # Check if full quality preview is requested
+        use_advanced = params.get('use_advanced_features', False)
+
+        if use_advanced:
+            # Extract advanced parameters
+            enable_dithering = params.get('enable_dithering', False)
+            dithering_levels = int(params.get('dithering_levels', 8))
+            enable_variable_weight = params.get('enable_variable_weight', False)
+            font_weight_variation = float(params.get('font_weight_variation', 0.3))
+            enable_transparency = params.get('enable_transparency', False)
+            transparency_strength = float(params.get('transparency_strength', 1.0))
+            enable_multipass = params.get('enable_multipass', False)
+            multipass_layers = int(params.get('multipass_layers', 2))
+            enable_stroke = params.get('enable_stroke', False)
+            stroke_threshold = int(params.get('stroke_threshold', 100))
+            stroke_width = int(params.get('stroke_width', 1))
+            enable_kerning = params.get('enable_kerning', False)
+            kerning_strength = int(params.get('kerning_strength', 3))
+
+            # Debug logging
+            logger.info(f"Full Quality Preview - Advanced features received: dithering={enable_dithering}, "
+                       f"variable_weight={enable_variable_weight}, transparency={enable_transparency}, "
+                       f"multipass={enable_multipass}, stroke={enable_stroke}, kerning={enable_kerning}")
+
+            # Get image dimensions
+            img = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+            if img is None:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'Could not load image'
+                }, status=400)
+
+            height, width = img.shape
+            output_width = int(width * scale_multiplier)
+            output_height = int(height * scale_multiplier)
+
+            # Generate full quality preview with advanced features using the core rendering function
+            # This returns a PIL Image object (not a URL), which we can convert to base64
+            result_image = render_text_based_image(
+                image_path=image_path,
+                text=text,
+                font_size=font_size,
+                threshold=threshold,
+                contrast_factor=contrast_factor,
+                pixel_size=pixel_size,
+                line_spacing=line_spacing,
+                text_spacing=text_spacing,
+                letter_spacing=letter_spacing,
+                scale_multiplier=scale_multiplier,
+                text_alignment=text_alignment,
+                grayscale_map=grayscale_map,
+                font_style=font_style,
+                output_width=output_width,
+                output_height=output_height,
+                enable_dithering=enable_dithering,
+                dithering_levels=dithering_levels,
+                enable_variable_weight=enable_variable_weight,
+                font_weight_variation=font_weight_variation,
+                enable_transparency=enable_transparency,
+                transparency_strength=transparency_strength,
+                enable_multipass=enable_multipass,
+                multipass_layers=multipass_layers,
+                enable_stroke=enable_stroke,
+                stroke_threshold=stroke_threshold,
+                stroke_width=stroke_width,
+                enable_kerning=enable_kerning,
+                kerning_strength=kerning_strength
             )
-            generated_image.save()
 
-            # Redirect back to generation form
-            # TODO: Add success message or redirect to gallery view
-            return redirect('generate_image')
+            # Convert PIL image to base64 for immediate display in browser
+            buffer = BytesIO()
+            result_image.save(buffer, format='PNG')
+            img_str = base64.b64encode(buffer.getvalue()).decode()
+            image_data = f"data:image/png;base64,{img_str}"
+        else:
+            # Generate fast preview - also use render_text_based_image but without advanced features
+            # This ensures the preview matches the final output, just without enhancements
+            logger.info("Fast Preview Mode - Generating with basic parameters only")
 
-    # If not POST or form invalid, redirect to generation form
-    # TODO: Preserve error messages
-    return redirect('generate_image')
+            # Get image dimensions
+            img = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+            if img is None:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'Could not load image'
+                }, status=400)
+
+            height, width = img.shape
+            output_width = int(width * scale_multiplier)
+            output_height = int(height * scale_multiplier)
+
+            # Render with basic parameters only (all advanced features disabled)
+            result_image = render_text_based_image(
+                image_path=image_path,
+                text=text,
+                font_size=font_size,
+                threshold=threshold,
+                contrast_factor=contrast_factor,
+                pixel_size=pixel_size,
+                line_spacing=line_spacing,
+                text_spacing=text_spacing,
+                letter_spacing=letter_spacing,
+                scale_multiplier=scale_multiplier,
+                text_alignment=text_alignment,
+                grayscale_map=grayscale_map,
+                font_style=font_style,
+                output_width=output_width,
+                output_height=output_height,
+                enable_dithering=False,
+                dithering_levels=8,
+                enable_variable_weight=False,
+                font_weight_variation=0.3,
+                enable_transparency=False,
+                transparency_strength=1.0,
+                enable_multipass=False,
+                multipass_layers=2,
+                enable_stroke=False,
+                stroke_threshold=100,
+                stroke_width=1,
+                enable_kerning=False,
+                kerning_strength=3
+            )
+
+            # Convert PIL image to base64
+            buffer = BytesIO()
+            result_image.save(buffer, format='PNG')
+            img_str = base64.b64encode(buffer.getvalue()).decode()
+            image_data = f"data:image/png;base64,{img_str}"
+
+        generation_time = time.time() - start_time
+
+        return JsonResponse({
+            'success': True,
+            'image_data': image_data,
+            'generation_time': f"{generation_time:.2f}s"
+        })
+
+    except Exception as e:
+        logger.error(f"Preview generation error: {e}")
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
+
+
+@require_http_methods(["POST"])
+def generate_hq_api(request):
+    """
+    API endpoint for high-quality image generation.
+
+    Accepts JSON parameters and generates a full-quality image with all
+    advanced features enabled. Saves the image to disk and returns a
+    download URL.
+
+    Request body (JSON):
+        - image_path: Path to source image
+        - text: Text content
+        - All rendering parameters (basic + advanced)
+
+    Returns:
+        JsonResponse with:
+        - success: Boolean
+        - download_url: URL for downloading the image
+        - image_url: URL for viewing the image
+        - filename: Generated filename
+    """
+    import time
+    import uuid
+    from django.conf import settings
+    import os
+
+    start_time = time.time()
+
+    try:
+        # Parse JSON request body
+        params = json.loads(request.body)
+
+        # Extract parameters with defaults
+        image_path = params.get('image_path')
+        text = params.get('text', '')
+        custom_name = params.get('custom_name', '').strip()
+
+        # Validate required fields
+        if not image_path:
+            return JsonResponse({
+                'success': False,
+                'error': 'No image path provided'
+            }, status=400)
+
+        if not text or len(text.strip()) == 0:
+            return JsonResponse({
+                'success': False,
+                'error': 'No text provided'
+            }, status=400)
+
+        # Extract all basic parameters
+        font_size = int(params.get('font_size', 10))
+        pixel_size = int(params.get('pixel_size', 10))
+        threshold = int(params.get('threshold', 240))
+        contrast_factor = float(params.get('contrast_factor', 1.0))
+        line_spacing = int(params.get('line_spacing', 0))
+        text_spacing = int(params.get('text_spacing', 0))
+        letter_spacing = int(params.get('letter_spacing', 0))
+        scale_multiplier = float(params.get('scale_multiplier', 1.0))
+        text_alignment = params.get('text_alignment', 'center')
+        grayscale_map = params.get('grayscale_map', 'linear')
+        font_style = params.get('font_style', '/System/Library/Fonts/Supplemental/Arial Bold.ttf')
+
+        # Extract advanced parameters
+        enable_dithering = params.get('enable_dithering', False)
+        dithering_levels = int(params.get('dithering_levels', 8))
+        enable_variable_weight = params.get('enable_variable_weight', False)
+        font_weight_variation = float(params.get('font_weight_variation', 0.3))
+        enable_transparency = params.get('enable_transparency', False)
+        transparency_strength = float(params.get('transparency_strength', 1.0))
+        enable_multipass = params.get('enable_multipass', False)
+        multipass_layers = int(params.get('multipass_layers', 2))
+        enable_stroke = params.get('enable_stroke', False)
+        stroke_threshold = int(params.get('stroke_threshold', 100))
+        stroke_width = int(params.get('stroke_width', 1))
+        enable_kerning = params.get('enable_kerning', False)
+        kerning_strength = int(params.get('kerning_strength', 3))
+
+        # Get image dimensions for output size
+        img = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+        if img is None:
+            return JsonResponse({
+                'success': False,
+                'error': 'Could not load image'
+            }, status=400)
+
+        height, width = img.shape
+        output_width = int(width * scale_multiplier)
+        output_height = int(height * scale_multiplier)
+
+        # Generate high-quality image with all features
+        result_image = generate_text_based_image(
+            image_path=image_path,
+            text=text,
+            font_size=font_size,
+            threshold=threshold,
+            contrast_factor=contrast_factor,
+            pixel_size=pixel_size,
+            line_spacing=line_spacing,
+            text_spacing=text_spacing,
+            letter_spacing=letter_spacing,
+            scale_multiplier=scale_multiplier,
+            text_alignment=text_alignment,
+            grayscale_map=grayscale_map,
+            font_style=font_style,
+            output_width=output_width,
+            output_height=output_height,
+            enable_dithering=enable_dithering,
+            dithering_levels=dithering_levels,
+            enable_variable_weight=enable_variable_weight,
+            font_weight_variation=font_weight_variation,
+            enable_transparency=enable_transparency,
+            transparency_strength=transparency_strength,
+            enable_multipass=enable_multipass,
+            multipass_layers=multipass_layers,
+            enable_stroke=enable_stroke,
+            stroke_threshold=stroke_threshold,
+            stroke_width=stroke_width,
+            enable_kerning=enable_kerning,
+            kerning_strength=kerning_strength
+        )
+
+        # Save image to disk
+        if custom_name:
+            # Sanitize custom name for filesystem
+            safe_name = "".join(c for c in custom_name if c.isalnum() or c in (' ', '-', '_')).strip()
+            safe_name = safe_name.replace(' ', '_')
+            filename = f"{safe_name}_{uuid.uuid4().hex[:6]}.png"
+        else:
+            filename = f"hq_generated_{uuid.uuid4().hex[:8]}.png"
+
+        save_path = os.path.join(settings.MEDIA_ROOT, 'generated_images', filename)
+
+        # Ensure directory exists
+        os.makedirs(os.path.dirname(save_path), exist_ok=True)
+
+        # Save the image
+        result_image.save(save_path)
+
+        # Generate URLs
+        download_url = f"{settings.MEDIA_URL}generated_images/{filename}"
+        image_url = download_url
+
+        generation_time = time.time() - start_time
+
+        return JsonResponse({
+            'success': True,
+            'download_url': download_url,
+            'image_url': image_url,
+            'filename': filename,
+            'generation_time': f"{generation_time:.2f}s"
+        })
+
+    except Exception as e:
+        logger.error(f"HQ generation error: {e}")
+        import traceback
+        traceback.print_exc()
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
+
+
+@require_http_methods(["POST"])
+def generate_and_view(request):
+    """
+    Generate high-quality image and redirect to results page.
+
+    This endpoint handles form POST (not JSON), generates the image,
+    saves all parameters to session, and redirects to the results page.
+    """
+    import time
+    import uuid
+    from django.conf import settings
+    import os
+    from django.shortcuts import redirect
+
+    logger.info("=== GENERATE AND VIEW ENDPOINT CALLED ===")
+    start_time = time.time()
+
+    try:
+        # Parse JSON request body
+        params = json.loads(request.body)
+        logger.info(f"Parameters received: custom_name='{params.get('custom_name')}', image_path='{params.get('image_path')[:50]}...'")
+
+        # Extract and validate required fields
+        image_path = params.get('image_path')
+        text = params.get('text', '')
+        custom_name = params.get('custom_name', '').strip()
+        logger.info(f"After strip: custom_name='{custom_name}'")
+
+        if not image_path:
+            messages.error(request, 'No image path provided')
+            return JsonResponse({'success': False, 'error': 'No image path provided'}, status=400)
+
+        if not text:
+            messages.error(request, 'No text provided')
+            return JsonResponse({'success': False, 'error': 'No text provided'}, status=400)
+
+        if not custom_name:
+            messages.error(request, 'Please provide a name for the image')
+            return JsonResponse({'success': False, 'error': 'Name is required'}, status=400)
+
+        # Extract all parameters
+        font_size = int(params.get('font_size', 10))
+        pixel_size = int(params.get('pixel_size', 10))
+        threshold = int(params.get('threshold', 240))
+        contrast_factor = float(params.get('contrast_factor', 1.0))
+        line_spacing = int(params.get('line_spacing', 0))
+        text_spacing = int(params.get('text_spacing', 0))
+        letter_spacing = int(params.get('letter_spacing', 0))
+        scale_multiplier = float(params.get('scale_multiplier', 1.0))
+        text_alignment = params.get('text_alignment', 'center')
+        grayscale_map = params.get('grayscale_map', 'linear')
+        font_style = params.get('font_style', '/System/Library/Fonts/Supplemental/Arial Bold.ttf')
+
+        # Advanced parameters
+        enable_dithering = params.get('enable_dithering', False)
+        dithering_levels = int(params.get('dithering_levels', 8))
+        enable_variable_weight = params.get('enable_variable_weight', False)
+        font_weight_variation = float(params.get('font_weight_variation', 0.3))
+        enable_transparency = params.get('enable_transparency', False)
+        transparency_strength = float(params.get('transparency_strength', 1.0))
+        enable_multipass = params.get('enable_multipass', False)
+        multipass_layers = int(params.get('multipass_layers', 2))
+        enable_stroke = params.get('enable_stroke', False)
+        stroke_threshold = int(params.get('stroke_threshold', 100))
+        stroke_width = int(params.get('stroke_width', 1))
+        enable_kerning = params.get('enable_kerning', False)
+        kerning_strength = int(params.get('kerning_strength', 3))
+
+        # Get image dimensions
+        img = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+        if img is None:
+            messages.error(request, 'Could not load image')
+            return JsonResponse({'success': False, 'error': 'Could not load image'}, status=400)
+
+        height, width = img.shape
+        output_width = int(width * scale_multiplier)
+        output_height = int(height * scale_multiplier)
+
+        # Generate high-quality image (this auto-saves with timestamp name)
+        auto_generated_url = generate_text_based_image(
+            image_path=image_path,
+            text=text,
+            font_size=font_size,
+            threshold=threshold,
+            contrast_factor=contrast_factor,
+            pixel_size=pixel_size,
+            line_spacing=line_spacing,
+            text_spacing=text_spacing,
+            letter_spacing=letter_spacing,
+            scale_multiplier=scale_multiplier,
+            text_alignment=text_alignment,
+            grayscale_map=grayscale_map,
+            font_style=font_style,
+            output_width=output_width,
+            output_height=output_height,
+            enable_dithering=enable_dithering,
+            dithering_levels=dithering_levels,
+            enable_variable_weight=enable_variable_weight,
+            font_weight_variation=font_weight_variation,
+            enable_transparency=enable_transparency,
+            transparency_strength=transparency_strength,
+            enable_multipass=enable_multipass,
+            multipass_layers=multipass_layers,
+            enable_stroke=enable_stroke,
+            stroke_threshold=stroke_threshold,
+            stroke_width=stroke_width,
+            enable_kerning=enable_kerning,
+            kerning_strength=kerning_strength
+        )
+
+        # The function returns a URL like '/media/generated_images/portrait_123456.png'
+        # This is the temporary file - we'll rename it when user clicks "Save" on results page
+        temp_filename = auto_generated_url.split('/')[-1]
+        temp_filepath = os.path.join(settings.MEDIA_ROOT, 'generated_images', temp_filename)
+        temp_image_url = auto_generated_url
+
+        logger.info(f"Generated temporary file: {temp_filename}")
+        logger.info(f"Will save with custom name '{custom_name}' when user clicks Save button")
+
+        generation_time = time.time() - start_time
+
+        # Save all parameters to session for "Modify" functionality and for saving later
+        request.session['last_generation'] = {
+            'image_path': image_path,
+            'text': text,
+            'custom_name': custom_name,
+            'font_size': font_size,
+            'pixel_size': pixel_size,
+            'threshold': threshold,
+            'contrast_factor': contrast_factor,
+            'line_spacing': line_spacing,
+            'text_spacing': text_spacing,
+            'letter_spacing': letter_spacing,
+            'scale_multiplier': scale_multiplier,
+            'text_alignment': text_alignment,
+            'grayscale_map': grayscale_map,
+            'enable_dithering': enable_dithering,
+            'dithering_levels': dithering_levels,
+            'enable_variable_weight': enable_variable_weight,
+            'font_weight_variation': font_weight_variation,
+            'enable_transparency': enable_transparency,
+            'transparency_strength': transparency_strength,
+            'enable_multipass': enable_multipass,
+            'multipass_layers': multipass_layers,
+            'enable_stroke': enable_stroke,
+            'stroke_threshold': stroke_threshold,
+            'stroke_width': stroke_width,
+            'enable_kerning': enable_kerning,
+            'kerning_strength': kerning_strength,
+            'generation_time': f"{generation_time:.2f}s",
+            'temp_filename': temp_filename,
+            'temp_image_url': temp_image_url,
+            'is_saved': False  # Track whether user has saved this image
+        }
+
+        # Return success with redirect URL
+        logger.info(f"✅ Generation complete in {generation_time:.2f}s, returning redirect to /ergot/results/")
+        logger.info(f"Session data saved: {list(request.session.get('last_generation', {}).keys())}")
+        return JsonResponse({
+            'success': True,
+            'redirect_url': '/ergot/results/',
+            'generation_time': f"{generation_time:.2f}s"
+        })
+
+    except Exception as e:
+        logger.error(f"Generate and view error: {e}")
+        import traceback
+        traceback.print_exc()
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
+
+
+def dynamic_generate_view(request):
+    """
+    View for the dynamic generation interface.
+
+    Displays an interactive control panel with real-time preview updates.
+    Users can adjust parameters with sliders and see results immediately.
+
+    If load_params=true is in query string, loads parameters from session
+    (used when user clicks "Modify" from results page).
+    """
+    # Get available images and texts for selection
+    images = Image.objects.all()
+    texts = Text.objects.all()
+
+    # Check if there's a selected image/text from GET parameters
+    selected_image = None
+    selected_text = None
+    saved_params = None
+
+    # Check if we should load parameters from session (Modify button)
+    load_params = request.GET.get('load_params') == 'true'
+
+    if load_params:
+        # Load saved parameters from session
+        saved_params = request.session.get('last_generation')
+        if saved_params:
+            # Try to find the image by path
+            image_path = saved_params.get('image_path')
+            if image_path:
+                # Find image with matching path
+                try:
+                    selected_image = Image.objects.filter(image__icontains=image_path.split('/')[-1]).first()
+                except:
+                    pass
+
+    # Otherwise check for direct image/text selection
+    if not load_params:
+        image_id = request.GET.get('image_id')
+        text_id = request.GET.get('text_id')
+
+        if image_id:
+            try:
+                selected_image = Image.objects.get(id=image_id)
+            except Image.DoesNotExist:
+                pass
+
+        if text_id:
+            try:
+                selected_text = Text.objects.get(id=text_id)
+            except Text.DoesNotExist:
+                pass
+
+    context = {
+        'images': images,
+        'texts': texts,
+        'selected_image': selected_image,
+        'selected_text': selected_text,
+        'saved_params': saved_params,  # Pass saved parameters to template
+    }
+
+    return render(request, 'ergot/dynamic_generate.html', context)
+
+
+# ============================================================================
+# UPLOAD AND MANAGEMENT VIEWS
+# ============================================================================
+
+def upload_image_view(request):
+    """
+    View for uploading images to the database.
+
+    Allows users to upload images that can be used as source material
+    for text portrait generation without going through the admin interface.
+    """
+    if request.method == 'POST':
+        name = request.POST.get('name')
+        image_file = request.FILES.get('image')
+
+        if not name or not image_file:
+            error = "Please provide both a name and an image file."
+            return render(request, 'ergot/upload_image.html', {'error': error})
+
+        # Create and save the image
+        image = Image(name=name, image=image_file)
+        image.save()
+
+        # Redirect to management page with success message
+        from django.contrib import messages
+        messages.success(request, f'Image "{name}" uploaded successfully!')
+        return redirect('ergot:manage_images')
+
+    return render(request, 'ergot/upload_image.html')
+
+
+def upload_text_view(request):
+    """
+    View for uploading/creating text entries in the database.
+
+    Allows users to save text content that can be used for text portrait
+    generation without going through the admin interface.
+    """
+    if request.method == 'POST':
+        name = request.POST.get('name')
+        content = request.POST.get('content')
+
+        if not name or not content:
+            error = "Please provide both a name and text content."
+            return render(request, 'ergot/upload_text.html', {'error': error})
+
+        # Create and save the text
+        text = Text(name=name, content=content)
+        text.save()
+
+        # Redirect to management page with success message
+        from django.contrib import messages
+        messages.success(request, f'Text "{name}" saved successfully!')
+        return redirect('ergot:manage_texts')
+
+    return render(request, 'ergot/upload_text.html')
+
+
+def manage_images_view(request):
+    """
+    View for managing uploaded images.
+
+    Displays all uploaded images with options to view, use in generation,
+    or delete them.
+    """
+    images = Image.objects.all().order_by('-id')
+    return render(request, 'ergot/manage_images.html', {'images': images})
+
+
+def manage_texts_view(request):
+    """
+    View for managing saved texts.
+
+    Displays all saved texts with options to view, edit, use in generation,
+    or delete them.
+    """
+    texts = Text.objects.all().order_by('-id')
+    return render(request, 'ergot/manage_texts.html', {'texts': texts})
+
+
+def delete_image_view(request, image_id):
+    """
+    View for deleting an image from the database.
+
+    Requires POST method for safety.
+    """
+    if request.method == 'POST':
+        try:
+            image = Image.objects.get(id=image_id)
+            image_name = image.name
+            # Delete the image file from disk
+            if image.image:
+                image.image.delete()
+            # Delete the database record
+            image.delete()
+
+            from django.contrib import messages
+            messages.success(request, f'Image "{image_name}" deleted successfully!')
+        except Image.DoesNotExist:
+            from django.contrib import messages
+            messages.error(request, 'Image not found.')
+
+    return redirect('ergot:manage_images')
+
+
+def delete_text_view(request, text_id):
+    """
+    View for deleting a text from the database.
+
+    Requires POST method for safety.
+    """
+    if request.method == 'POST':
+        try:
+            text = Text.objects.get(id=text_id)
+            text_name = text.name
+            text.delete()
+
+            from django.contrib import messages
+            messages.success(request, f'Text "{text_name}" deleted successfully!')
+        except Text.DoesNotExist:
+            from django.contrib import messages
+            messages.error(request, 'Text not found.')
+
+    return redirect('ergot:manage_texts')
+
+
+def gallery_view(request):
+    """
+    View for displaying all saved generated images in a gallery.
+
+    Shows thumbnails of all generated images with their names,
+    generation time, and options to view full size or delete.
+    """
+    generated_images = GeneratedImage.objects.all().order_by('-id')
+    return render(request, 'ergot/gallery.html', {'generated_images': generated_images})
+
+
+def results_view(request):
+    """
+    Display the generated high-quality image with controls.
+
+    Shows the final result with options to:
+    - Download the image
+    - Save the image (with custom name)
+    - Modify the settings (return to dynamic page with parameters)
+    - Navigate to other pages
+    """
+    # Get generation data from session
+    generation_data = request.session.get('last_generation')
+
+    if not generation_data:
+        messages.warning(request, 'No generated image found. Please generate an image first.')
+        return redirect('ergot:dynamic_generate')
+
+    context = {
+        'generation_data': generation_data,
+        'images': Image.objects.all(),
+        'texts': Text.objects.all()
+    }
+
+    return render(request, 'ergot/results.html', context)
+
+
+@require_http_methods(["POST"])
+def save_generated_image(request):
+    """
+    Save the generated image with custom name.
+
+    This is called from the results page when user clicks the "Save Image" button.
+    Renames the temporary file to the custom name chosen by the user.
+    """
+    import os
+    import uuid
+    from django.conf import settings
+
+    logger.info("=== SAVE GENERATED IMAGE ENDPOINT CALLED ===")
+
+    try:
+        # Get generation data from session
+        generation_data = request.session.get('last_generation')
+
+        if not generation_data:
+            return JsonResponse({
+                'success': False,
+                'error': 'No generation data found in session'
+            }, status=400)
+
+        # Check if already saved
+        if generation_data.get('is_saved', False):
+            logger.info("Image already saved, returning existing filename")
+            return JsonResponse({
+                'success': True,
+                'message': 'Image already saved',
+                'filename': generation_data.get('saved_filename'),
+                'image_url': generation_data.get('saved_image_url'),
+                'already_saved': True
+            })
+
+        # Get temp file info
+        temp_filename = generation_data.get('temp_filename')
+
+        # Get custom name from request body (user can edit it on results page)
+        try:
+            body = json.loads(request.body)
+            custom_name = body.get('custom_name', '').strip()
+            logger.info(f"Custom name from request: '{custom_name}'")
+        except:
+            # Fallback to session if no body provided
+            custom_name = generation_data.get('custom_name', '').strip()
+            logger.info(f"Custom name from session: '{custom_name}'")
+
+        if not temp_filename:
+            return JsonResponse({
+                'success': False,
+                'error': 'Missing temp filename'
+            }, status=400)
+
+        if not custom_name:
+            return JsonResponse({
+                'success': False,
+                'error': 'Please provide a name for the image'
+            }, status=400)
+
+        # Build file paths
+        temp_filepath = os.path.join(settings.MEDIA_ROOT, 'generated_images', temp_filename)
+
+        # Verify temp file exists
+        if not os.path.exists(temp_filepath):
+            logger.error(f"Temp file not found: {temp_filepath}")
+            return JsonResponse({
+                'success': False,
+                'error': 'Generated image file not found'
+            }, status=404)
+
+        # Create custom filename
+        safe_name = "".join(c for c in custom_name if c.isalnum() or c in (' ', '-', '_')).strip()
+        safe_name = safe_name.replace(' ', '_')
+        saved_filename = f"{safe_name}_{uuid.uuid4().hex[:6]}.png"
+        saved_filepath = os.path.join(settings.MEDIA_ROOT, 'generated_images', saved_filename)
+
+        # Rename temp file to custom name
+        logger.info(f"Renaming {temp_filename} to {saved_filename}")
+        os.rename(temp_filepath, saved_filepath)
+
+        # Generate URL for saved file
+        saved_image_url = f"{settings.MEDIA_URL}generated_images/{saved_filename}"
+
+        # Create database record for the generated image
+        generated_image = GeneratedImage.objects.create(
+            name=custom_name,
+            image=f"generated_images/{saved_filename}",  # Relative path for ImageField
+            original_image=None,  # Could be enhanced later to track source image
+            text=None,  # Could be enhanced later to track source text
+            font_size=generation_data.get('font_size', 10),
+            pixel_size=generation_data.get('pixel_size', 10),
+            threshold=generation_data.get('threshold', 240),
+            contrast_factor=generation_data.get('contrast_factor', 1.0),
+            line_spacing=generation_data.get('line_spacing', 0),
+            text_spacing=generation_data.get('text_spacing', 0),
+            text_alignment=generation_data.get('text_alignment', 'center'),
+            grayscale_map=generation_data.get('grayscale_map', 'linear')
+        )
+        logger.info(f"✅ Created database record for GeneratedImage: {generated_image.id}")
+
+        # Update session to mark as saved
+        generation_data['is_saved'] = True
+        generation_data['saved_filename'] = saved_filename
+        generation_data['saved_image_url'] = saved_image_url
+        request.session['last_generation'] = generation_data
+        request.session.modified = True
+
+        logger.info(f"✅ Image saved successfully as {saved_filename}")
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Image saved as {saved_filename}',
+            'filename': saved_filename,
+            'image_url': saved_image_url
+        })
+
+    except Exception as e:
+        logger.error(f"Save image error: {e}")
+        import traceback
+        traceback.print_exc()
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
