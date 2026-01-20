@@ -104,54 +104,6 @@ def render_realtime_frame(frame_array, text, settings):
         if settings.contrast_factor != 1.0:
             gray = np.clip(gray * settings.contrast_factor, 0, 255).astype(np.uint8)
 
-        # ============================================================
-        # STEP 4.5: Edge Detection for Body Definition (NEW FEATURE)
-        # ============================================================
-        # Apply edge detection to emphasize body contours and shapes
-        # This significantly improves recognition of bodies, faces, and limbs
-        # by making edges darker, which causes more text to be rendered on them
-        #
-        # WHY: Human perception relies heavily on edges to recognize shapes.
-        # By emphasizing edges with more text, viewers can more easily see
-        # bodies, faces, arms, legs, and distinguish people from background.
-        #
-        # ALGORITHM:
-        # 1. Gaussian blur - reduces noise that would create false edges
-        # 2. Canny edge detection - finds strong gradients (body contours)
-        # 3. Dilation - thickens edges slightly for visibility
-        # 4. Combine - darkens the grayscale image along detected edges
-
-        # Step 1: Apply Gaussian blur to reduce noise
-        # (3x3) kernel is small enough to preserve edge sharpness
-        blurred = cv2.GaussianBlur(gray, (3, 3), 0)
-
-        # Step 2: Detect edges using Canny edge detection
-        # Parameters: lower_threshold=50, upper_threshold=150
-        # - Picks up strong edges (body outlines, facial features)
-        # - Ignores weak edges (texture, noise)
-        edges = cv2.Canny(blurred, 50, 150)
-
-        # Step 3: Dilate edges slightly to make them more visible
-        # Creates 2x2 structuring element and dilates once
-        # Result: edges become 2-3 pixels wide instead of 1 pixel
-        kernel = np.ones((2, 2), np.uint8)
-        edges = cv2.dilate(edges, kernel, iterations=1)
-
-        # Step 4: Combine edges with original grayscale
-        # Make edges much darker so they get more text rendered on them
-        edge_emphasis = 0.6  # How much to emphasize edges (0=none, 1=maximum)
-                             # 0.6 = darkens edges by 60% of their intensity
-
-        # Convert to float for precise subtraction
-        gray = gray.astype(np.float32)
-
-        # Where edges exist (value=255), darken the grayscale by edge_emphasis
-        # Example: gray=150, edge=255 → new_gray = 150 - (255 * 0.6) = -3 → clipped to 0
-        # This makes edges very dark, ensuring text appears on body contours
-        gray = gray - (edges.astype(np.float32) * edge_emphasis)
-
-        # Clip to valid range and convert back to uint8
-        gray = np.clip(gray, 0, 255).astype(np.uint8)
 
         # ============================================================
         # STEP 5: Pixelation - Downsample to Pixel Blocks
@@ -209,10 +161,17 @@ def render_realtime_frame(frame_array, text, settings):
                 # Get average brightness for this block
                 brightness = small[row, col]
 
-                # Skip very bright pixels (background)
-                # Only render text on darker areas
-                if brightness > settings.threshold:
-                    continue
+                # Apply threshold logic based on invert_threshold setting
+                # invert_threshold=False: Text on bright pixels (bright body/dark background)
+                # invert_threshold=True: Text on dark pixels (dark body/bright background)
+                if settings.invert_threshold:
+                    # Inverted: Skip bright pixels, render on dark pixels
+                    if brightness >= settings.threshold:
+                        continue
+                else:
+                    # Normal: Skip dark pixels, render on bright pixels
+                    if brightness < settings.threshold:
+                        continue
 
                 # ============================================================
                 # Get Next Character from Text Buffer
@@ -251,8 +210,14 @@ def render_realtime_frame(frame_array, text, settings):
                 # ============================================================
                 # Calculate Character Color/Alpha
                 # ============================================================
-                # Base darkness from brightness (darker pixels = more visible text)
-                darkness = 255 - brightness
+                # Apply gamma correction for smoother tonal gradation
+                # Gamma < 1.0 emphasizes mid-tones, creating better body definition
+                gamma = 0.7
+                normalized_brightness = brightness / 255.0
+
+                # Darker areas get darker text for better body definition
+                # Low brightness → high darkness (opaque text on dark bodies)
+                darkness = 255 * (1 - normalized_brightness ** gamma)
 
                 if settings.enable_transparency:
                     # Use alpha channel for smooth tonal variation

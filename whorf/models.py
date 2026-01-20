@@ -221,6 +221,11 @@ class InstallationSettings(models.Model):
     # Enable multipass rendering for better quality (expensive, disabled for real-time)
     enable_multipass = models.BooleanField(default=False)
 
+    # Invert threshold logic for different lighting conditions
+    # False (default): Text renders on bright pixels (bright body/dark background)
+    # True: Text renders on dark pixels (dark body/bright background)
+    invert_threshold = models.BooleanField(default=False)
+
     # ============================================================
     # METADATA
     # ============================================================
