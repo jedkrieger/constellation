@@ -182,6 +182,18 @@
             <br>
         </div>
 
+        <div class="enhancement-section">
+            <h3>Curved Text</h3>
+            <label for="use_curved_text">
+                {{ form.use_curved_text }} Enable Curved Text
+            </label>
+            <p class="help-text">Makes text lines curve to follow facial features (eyes, lips, contours)</p>
+            <label for="curve_influence_radius">Curve Influence Radius:</label>
+            {{ form.curve_influence_radius }}
+            <p class="help-text">Range: 10-100 pixels. Distance to search for contours (larger = smoother curves)</p>
+            <br>
+        </div>
+
         <button type="submit">Generate Portrait</button>
     </form>
 </body>
