@@ -355,6 +355,7 @@ def settings_view(request):
             - contrast_factor (float): Contrast multiplier
             - text_alignment (str): 'left', 'center', or 'right'
             - enable_transparency (bool): Enable transparency rendering
+            - invert_rendering (bool): Invert rendering mode (text on background vs bodies)
 
         Performance:
             - target_fps (int): Target frames per second
@@ -380,6 +381,7 @@ def settings_view(request):
 
         # Boolean settings (checkboxes are 'on' when checked, absent when unchecked)
         settings.enable_transparency = request.POST.get('enable_transparency') == 'on'
+        settings.invert_threshold = request.POST.get('invert_threshold') == 'on'
 
         # Save updated settings to database
         settings.save()
