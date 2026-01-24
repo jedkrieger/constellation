@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generated Image - {{ generation_data.filename }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #4a9eff;
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            color: #888;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .control-panel {
+            background: #2a2a2a;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            height: fit-content;
+        }
+
+        .control-panel h2 {
+            font-size: 1.4em;
+            margin-bottom: 20px;
+            color: #4a9eff;
+            border-bottom: 2px solid #3a3a3a;
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group h3 {
+            font-size: 1.1em;
+            margin-bottom: 12px;
+            color: #b0b0b0;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 12px 20px;
+            margin-bottom: 10px;
+            background: #4a9eff;
+            color: white;
+            text-decoration: none;
+            text-align: center;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn:hover {
+            background: #357abd;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(74, 158, 255, 0.3);
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .image-display {
+            background: #2a2a2a;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .image-container {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .image-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+        }
+
+        .image-info {
+            margin-top: 20px;
+            padding: 20px;
+            background: #1a1a1a;
+            border-radius: 8px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #3a3a3a;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #888;
+            font-weight: 600;
+        }
+
+        .info-value {
+            color: #4a9eff;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.3em;
+            color: #4a9eff;
+            font-weight: bold;
+        }
+
+        .divider {
+            height: 2px;
+            background: #3a3a3a;
+            margin: 20px 0;
+        }
+
+        .nav-links {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .control-panel {
+                order: 2;
+            }
+
+            .image-display {
+                order: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✨ Image Generated Successfully!</h1>
+            <p class="subtitle">
+                {% if generation_data.is_saved %}
+                    Saved as: {{ generation_data.saved_filename }}
+                {% else %}
+                    Preview: {{ generation_data.custom_name }}
+                {% endif %}
+            </p>
+        </header>
+
+        {% if messages %}
+        <div style="margin-bottom: 20px;">
+            {% for message in messages %}
+            <div style="background: {% if message.tags == 'success' %}#28a745{% elif message.tags == 'error' %}#dc3545{% else %}#ffc107{% endif %}; color: white; padding: 15px; border-radius: 6px; margin-bottom: 10px;">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="main-content">
+            <!-- Control Panel -->
+            <aside class="control-panel">
+                <h2>🎛️ Controls</h2>
+
+                <div class="control-group">
+                    <h3>Image Actions</h3>
+                    {% if generation_data.is_saved %}
+                        <!-- Image is saved - show download button -->
+                        <a href="{{ generation_data.saved_image_url }}" download="{{ generation_data.saved_filename }}" class="btn btn-success">
+                            ⬇️ Download Image
+                        </a>
+                        <a href="{{ generation_data.saved_image_url }}" target="_blank" class="btn">
+                            🔍 View Full Size
+                        </a>
+                    {% else %}
+                        <!-- Image not saved yet - show save button -->
+                        <div style="margin-bottom: 15px;">
+                            <label for="save-name-input" style="display: block; color: #b0b0b0; font-size: 13px; margin-bottom: 6px; font-weight: 600;">
+                                Save As:
+                            </label>
+                            <input
+                                type="text"
+                                id="save-name-input"
+                                value="{{ generation_data.custom_name }}"
+                                style="width: 100%; padding: 10px; border: 2px solid #3a3a3a; border-radius: 6px; background: #1a1a1a; color: #fff; font-size: 14px; margin-bottom: 10px;"
+                                placeholder="Enter image name"
+                            />
+                        </div>
+                        <button id="save-btn" class="btn btn-success" onclick="saveImage()">
+                            💾 Save Image
+                        </button>
+                        <a href="{{ generation_data.temp_image_url }}" target="_blank" class="btn">
+                            🔍 View Full Size
+                        </a>
+                        <p style="color: #ffc107; font-size: 0.9em; margin-top: 10px;">
+                            ⚠️ This is a preview. Click "Save Image" to keep it permanently.
+                        </p>
+                    {% endif %}
+                    <form action="{% url 'ergot:dynamic_generate' %}" method="GET" style="margin: 0;">
+                        <input type="hidden" name="load_params" value="true">
+                        <button type="submit" class="btn btn-warning">
+                            ✏️ Modify Settings
+                        </button>
+                    </form>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="control-group">
+                    <h3>Navigation</h3>
+                    <div class="nav-links">
+                        <a href="{% url 'ergot:dynamic_generate' %}" class="btn btn-secondary">
+                            🎨 New Image
+                        </a>
+                        <a href="{% url 'ergot:gallery' %}" class="btn btn-secondary">
+                            🖼️ Gallery
+                        </a>
+                        <a href="{% url 'ergot:manage_images' %}" class="btn btn-secondary">
+                            📸 Images
+                        </a>
+                        <a href="{% url 'ergot:manage_texts' %}" class="btn btn-secondary">
+                            📝 Texts
+                        </a>
+                        <a href="{% url 'ergot:upload_image' %}" class="btn btn-secondary">
+                            ⬆️ Upload
+                        </a>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="control-group">
+                    <h3>Generation Stats</h3>
+                    <div class="info-row">
+                        <span class="info-label">Time:</span>
+                        <span class="info-value">{{ generation_data.generation_time }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Font Size:</span>
+                        <span class="info-value">{{ generation_data.font_size }}px</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Pixel Size:</span>
+                        <span class="info-value">{{ generation_data.pixel_size }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Threshold:</span>
+                        <span class="info-value">{{ generation_data.threshold }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Scale:</span>
+                        <span class="info-value">{{ generation_data.scale_multiplier }}x</span>
+                    </div>
+                </div>
+
+                {% if generation_data.enable_dithering or generation_data.enable_multipass or generation_data.enable_variable_weight or generation_data.enable_transparency or generation_data.enable_stroke or generation_data.enable_kerning %}
+                <div class="divider"></div>
+
+                <div class="control-group">
+                    <h3>Advanced Features Used</h3>
+                    {% if generation_data.enable_dithering %}
+                    <div class="info-row">
+                        <span class="info-label">✅ Dithering:</span>
+                        <span class="info-value">{{ generation_data.dithering_levels }} levels</span>
+                    </div>
+                    {% endif %}
+                    {% if generation_data.enable_multipass %}
+                    <div class="info-row">
+                        <span class="info-label">✅ Multipass:</span>
+                        <span class="info-value">{{ generation_data.multipass_layers }} layers</span>
+                    </div>
+                    {% endif %}
+                    {% if generation_data.enable_variable_weight %}
+                    <div class="info-row">
+                        <span class="info-label">✅ Variable Weight:</span>
+                        <span class="info-value">{{ generation_data.font_weight_variation }}</span>
+                    </div>
+                    {% endif %}
+                    {% if generation_data.enable_transparency %}
+                    <div class="info-row">
+                        <span class="info-label">✅ Transparency:</span>
+                        <span class="info-value">{{ generation_data.transparency_strength }}</span>
+                    </div>
+                    {% endif %}
+                    {% if generation_data.enable_stroke %}
+                    <div class="info-row">
+                        <span class="info-label">✅ Stroke:</span>
+                        <span class="info-value">Width {{ generation_data.stroke_width }}</span>
+                    </div>
+                    {% endif %}
+                    {% if generation_data.enable_kerning %}
+                    <div class="info-row">
+                        <span class="info-label">✅ Kerning:</span>
+                        <span class="info-value">Strength {{ generation_data.kerning_strength }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </aside>
+
+            <!-- Image Display -->
+            <main class="image-display">
+                <div class="image-container">
+                    <img id="result-image" src="{% if generation_data.is_saved %}{{ generation_data.saved_image_url }}{% else %}{{ generation_data.temp_image_url }}{% endif %}" alt="{{ generation_data.custom_name }}">
+                </div>
+
+                <div class="image-info">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">{% if generation_data.is_saved %}Saved Filename{% else %}Image Name{% endif %}</div>
+                            <div class="stat-value" style="font-size: 0.9em;" id="filename-display">
+                                {% if generation_data.is_saved %}
+                                    {{ generation_data.saved_filename }}
+                                {% else %}
+                                    {{ generation_data.custom_name }} (preview)
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Generation Time</div>
+                            <div class="stat-value">{{ generation_data.generation_time }}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Alignment</div>
+                            <div class="stat-value">{{ generation_data.text_alignment|title }}</div>
+                        </div>
+                    </div>
+
+                    <div class="info-row">
+                        <span class="info-label">Text Preview:</span>
+                    </div>
+                    <div style="background: #0a0a0a; padding: 15px; border-radius: 6px; margin-top: 10px; font-family: monospace; color: #4a9eff; max-height: 150px; overflow-y: auto;">
+                        {{ generation_data.text|truncatewords:50 }}
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        async function saveImage() {
+            const saveBtn = document.getElementById('save-btn');
+            const nameInput = document.getElementById('save-name-input');
+            const originalText = saveBtn.innerHTML;
+
+            // Get and validate the name
+            const customName = nameInput.value.trim();
+            if (!customName) {
+                alert('Please enter a name for the image');
+                nameInput.focus();
+                return;
+            }
+
+            try {
+                // Disable button and input, show loading state
+                saveBtn.disabled = true;
+                nameInput.disabled = true;
+                saveBtn.innerHTML = '⏳ Saving...';
+
+                console.log('Calling save API with name:', customName);
+
+                const response = await fetch('{% url "ergot:save_generated_image" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({
+                        custom_name: customName
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    console.log('✅ Image saved:', data.filename);
+
+                    // Show success message
+                    saveBtn.innerHTML = '✅ Saved!';
+                    saveBtn.classList.remove('btn-success');
+                    saveBtn.classList.add('btn-secondary');
+
+                    // Update page after short delay
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1000);
+                } else {
+                    console.error('❌ Save failed:', data.error);
+                    alert('Failed to save image: ' + data.error);
+                    saveBtn.disabled = false;
+                    nameInput.disabled = false;
+                    saveBtn.innerHTML = originalText;
+                }
+            } catch (error) {
+                console.error('❌ Save error:', error);
+                alert('Network error: ' + error.message);
+                saveBtn.disabled = false;
+                nameInput.disabled = false;
+                saveBtn.innerHTML = originalText;
+            }
+        }
+    </script>
+</body>
+</html>

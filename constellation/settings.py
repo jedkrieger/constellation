@@ -39,8 +39,10 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'blog.apps.BlogConfig',
     'corosolus.apps.CorosolusConfig',
+    'cream.apps.CreamConfig',
     'ergot.apps.ErgotConfig',
     'lexicon.apps.LexiconConfig',
+    'whorf.apps.WhorfConfig',
 ]
 
 MIDDLEWARE = [

@@ -8,6 +8,13 @@
 </head>
 <body>
     <h1>Generate Text Portrait</h1>
+
+    <div style="background: #e3f2fd; border-left: 4px solid #2196f3; padding: 12px; margin: 15px 0; border-radius: 4px;">
+        <strong>🎨 Try the new Dynamic Interface!</strong>
+        Adjust parameters with sliders and see real-time previews.
+        <a href="{% url 'ergot:dynamic_generate' %}" style="color: #1976d2; font-weight: bold; margin-left: 10px;">Launch Dynamic Generator →</a>
+    </div>
+
     <form method="POST" enctype="multipart/form-data" target="_blank">
         {% csrf_token %}
         {% if form.non_field_errors %}

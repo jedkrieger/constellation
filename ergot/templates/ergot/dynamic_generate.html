@@ -1,0 +1,1270 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dynamic Text Portrait Generator</title>
+    <link href="{% static "css/ergot.css" %}" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            overflow: hidden;
+        }
+
+        .workspace {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Control Panel */
+        .controls-panel {
+            width: 400px;
+            background: #2a2a2a;
+            padding: 20px;
+            padding-bottom: 40px;
+            overflow-y: auto;
+            border-right: 1px solid #3a3a3a;
+            max-height: 100vh;
+        }
+
+        .controls-panel h1 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #b0b0b0;
+        }
+
+        .control-group select,
+        .control-group textarea {
+            width: 100%;
+            padding: 8px;
+            background: #1a1a1a;
+            border: 1px solid #3a3a3a;
+            border-radius: 4px;
+            color: #e0e0e0;
+            font-size: 13px;
+        }
+
+        .control-group textarea {
+            min-height: 100px;
+            font-family: monospace;
+            resize: vertical;
+        }
+
+        /* Slider Controls */
+        .slider-control {
+            margin-bottom: 20px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .slider-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #b0b0b0;
+        }
+
+        .slider-value {
+            font-size: 13px;
+            color: #4a9eff;
+            font-weight: 600;
+            min-width: 50px;
+            text-align: right;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #1a1a1a;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #4a9eff;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #4a9eff;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .help-text {
+            font-size: 11px;
+            color: #707070;
+            margin-top: 4px;
+        }
+
+        /* Preview Panel */
+        .preview-panel {
+            flex: 1;
+            background: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .preview-header {
+            background: #2a2a2a;
+            padding: 15px 20px;
+            border-bottom: 1px solid #3a3a3a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .preview-header h2 {
+            font-size: 16px;
+            color: #fff;
+        }
+
+        .generation-time {
+            font-size: 12px;
+            color: #4a9eff;
+        }
+
+        .preview-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: auto;
+        }
+
+        #preview-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(26, 26, 26, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #3a3a3a;
+            border-top: 4px solid #4a9eff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .placeholder {
+            text-align: center;
+            color: #707070;
+        }
+
+        .placeholder h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .placeholder p {
+            font-size: 14px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            background: #4a9eff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #3a8eef;
+        }
+
+        button:disabled {
+            background: #3a3a3a;
+            color: #707070;
+            cursor: not-allowed;
+        }
+
+        .error-message {
+            background: #ff4444;
+            color: white;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+
+        .info-notice {
+            background: #1e3a5f;
+            border-left: 4px solid #4a9eff;
+            color: #a8d0ff;
+            padding: 10px 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .warning-notice {
+            background: #5f4a1e;
+            border-left: 4px solid #ffb84a;
+            color: #ffd8a8;
+            padding: 10px 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+            margin: 25px 0 15px 0;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #3a3a3a;
+        }
+
+        .hq-section {
+            background: #1e2a1e;
+            border: 1px solid #3a4a3a;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 25px;
+        }
+
+        .hq-section h3 {
+            font-size: 14px;
+            color: #a8ffa8;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"].name-input {
+            width: 100%;
+            padding: 8px;
+            background: #1a1a1a;
+            border: 1px solid #3a3a3a;
+            border-radius: 4px;
+            color: #e0e0e0;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="workspace">
+        <!-- Control Panel -->
+        <div class="controls-panel">
+            <h1>Text Portrait Controls</h1>
+
+            <div id="error-container"></div>
+
+            <!-- Image Selection -->
+            <div class="control-group">
+                <label for="image-select">Source Image</label>
+                <select id="image-select">
+                    <option value="">Select an image...</option>
+                    {% for image in images %}
+                        <option value="{{ image.image.path }}" {% if selected_image and selected_image.id == image.id %}selected{% endif %}>
+                            {{ image.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Text Input -->
+            <div class="control-group">
+                <label for="text-input">Text Content</label>
+                <select id="text-select">
+                    <option value="">Select from database...</option>
+                    {% for text in texts %}
+                        <option value="{{ text.content }}" {% if selected_text and selected_text.id == text.id %}selected{% endif %}>
+                            {{ text.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <textarea id="text-input" placeholder="Or type/paste text here...">{% if selected_text %}{{ selected_text.content }}{% endif %}</textarea>
+            </div>
+
+            <div class="section-title">Basic Parameters</div>
+
+            <!-- Font Size -->
+            <div class="slider-control">
+                <div class="slider-header">
+                    <span class="slider-label">Font Size</span>
+                    <span class="slider-value" id="font-size-value">10px</span>
+                </div>
+                <input type="range" id="font-size" min="5" max="50" value="10" step="1">
+                <p class="help-text">Size of text characters</p>
+            </div>
+
+            <!-- Pixel Size -->
+            <div class="slider-control">
+                <div class="slider-header">
+                    <span class="slider-label">Pixel Size</span>
+                    <span class="slider-value" id="pixel-size-value">10</span>
+                </div>
+                <input type="range" id="pixel-size" min="5" max="50" value="10" step="1">
+                <p class="help-text">Size of each pixel block (larger = more abstract)</p>
+            </div>
+
+            <!-- Threshold -->
+            <div class="slider-control">
+                <div class="slider-header">
+                    <span class="slider-label">Threshold</span>
+                    <span class="slider-value" id="threshold-value">240</span>
+                </div>
+                <input type="range" id="threshold" min="0" max="255" value="240" step="1">
+                <p class="help-text">Brightness cutoff (lower = more text coverage)</p>
+            </div>
+
+            <!-- Contrast -->
+            <div class="slider-control">
+                <div class="slider-header">
+                    <span class="slider-label">Contrast</span>
+                    <span class="slider-value" id="contrast-value">1.0</span>
+                </div>
+                <input type="range" id="contrast" min="0.5" max="2.0" value="1.0" step="0.1">
+                <p class="help-text">Image contrast adjustment</p>
+            </div>
+
+            <div class="section-title">Spacing & Layout</div>
+
+            <!-- Line Spacing -->
+            <div class="slider-control">
+                <div class="slider-header">
+                    <span class="slider-label">Line Spacing</span>
+                    <span class="slider-value" id="line-spacing-value">0px</span>
+                </div>
+                <input type="range" id="line-spacing" min="0" max="10" value="0" step="1">
+                <p class="help-text">Vertical spacing between rows</p>
+            </div>
+
+            <!-- Text Spacing -->
+            <div class="slider-control">
+                <div class="slider-header">
+                    <span class="slider-label">Text Spacing</span>
+                    <span class="slider-value" id="text-spacing-value">0px</span>
+                </div>
+                <input type="range" id="text-spacing" min="0" max="10" value="0" step="1">
+                <p class="help-text">Horizontal offset when drawing</p>
+            </div>
+
+            <!-- Letter Spacing -->
+            <div class="slider-control">
+                <div class="slider-header">
+                    <span class="slider-label">Letter Spacing</span>
+                    <span class="slider-value" id="letter-spacing-value">0</span>
+                </div>
+                <input type="range" id="letter-spacing" min="-10" max="20" value="0" step="1">
+                <p class="help-text">Uniform spacing between characters</p>
+            </div>
+
+            <!-- Scale Multiplier -->
+            <div class="slider-control">
+                <div class="slider-header">
+                    <span class="slider-label">Scale</span>
+                    <span class="slider-value" id="scale-value">1.0x</span>
+                </div>
+                <input type="range" id="scale" min="0.5" max="3.0" value="1.0" step="0.1">
+                <p class="help-text">Final output scaling</p>
+            </div>
+
+            <!-- Text Alignment -->
+            <div class="control-group">
+                <label for="alignment">Text Alignment</label>
+                <select id="alignment">
+                    <option value="center">Center</option>
+                    <option value="left">Left</option>
+                    <option value="right">Right</option>
+                </select>
+            </div>
+
+            <!-- Grayscale Mapping -->
+            <div class="control-group">
+                <label for="grayscale-map">Grayscale Mapping</label>
+                <select id="grayscale-map">
+                    <option value="linear">Linear</option>
+                    <option value="logarithmic">Logarithmic</option>
+                </select>
+                <p class="help-text">How brightness values map to character opacity</p>
+            </div>
+
+            <!-- Advanced Controls Section -->
+            <div class="section-title" style="cursor: pointer; user-select: none;" onclick="toggleAdvanced()">
+                <span id="advanced-toggle">▶</span> Advanced Features
+            </div>
+            <div id="advanced-controls" style="display: none;">
+                <!-- Preview Mode Toggle -->
+                <div class="control-group" style="background: #1e2a3a; padding: 12px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #2a3a4a;">
+                    <label style="display: flex; align-items: center; cursor: pointer; margin-bottom: 0;">
+                        <input type="checkbox" id="full-quality-preview" style="margin-right: 8px;">
+                        <span style="font-weight: 600; color: #4a9eff;">Enable Full Quality Preview</span>
+                    </label>
+                    <p class="help-text" style="margin: 8px 0 0 24px; font-size: 11px;">
+                        <span id="preview-mode-help">
+                            When enabled, preview will show advanced features but will be slower (3-15 seconds).
+                            When disabled, preview is fast (0.5-3 seconds) but skips advanced features.
+                        </span>
+                    </p>
+                    <div id="full-preview-warning" style="display: none; margin-top: 8px; padding: 8px; background: #5f4a1e; border-radius: 4px; font-size: 11px; color: #ffd8a8;">
+                        ⚡ Full Quality Mode Active: Preview updates will take 3-15 seconds
+                    </div>
+                    <div id="no-features-warning" style="display: none; margin-top: 8px; padding: 8px; background: #4a2a1e; border-radius: 4px; font-size: 11px; color: #ffb8a8;">
+                        ⚠️ Note: Full Quality mode is enabled, but no advanced features are turned on below. Enable features like Dithering, Multipass, etc. to see their effects.
+                    </div>
+                </div>
+                <!-- Dithering -->
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="enable-dithering">
+                        Enable Dithering
+                    </label>
+                    <p class="help-text">Apply dithering for smoother tonal transitions</p>
+                </div>
+                <div class="slider-control" id="dithering-levels-control" style="display: none;">
+                    <div class="slider-header">
+                        <span class="slider-label">Dithering Levels</span>
+                        <span class="slider-value" id="dithering-levels-value">8</span>
+                    </div>
+                    <input type="range" id="dithering-levels" min="2" max="16" value="8" step="1">
+                    <p class="help-text">Number of brightness levels for dithering</p>
+                </div>
+
+                <!-- Variable Font Weight -->
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="enable-variable-weight">
+                        Variable Font Weight
+                    </label>
+                    <p class="help-text">Vary character boldness based on brightness</p>
+                </div>
+                <div class="slider-control" id="font-weight-control" style="display: none;">
+                    <div class="slider-header">
+                        <span class="slider-label">Weight Variation</span>
+                        <span class="slider-value" id="font-weight-value">0.3</span>
+                    </div>
+                    <input type="range" id="font-weight-variation" min="0.1" max="1.0" value="0.3" step="0.1">
+                    <p class="help-text">Strength of weight variation effect</p>
+                </div>
+
+                <!-- Transparency -->
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="enable-transparency">
+                        Enable Transparency
+                    </label>
+                    <p class="help-text">Use alpha channel for smoother blending</p>
+                </div>
+                <div class="slider-control" id="transparency-control" style="display: none;">
+                    <div class="slider-header">
+                        <span class="slider-label">Transparency Strength</span>
+                        <span class="slider-value" id="transparency-strength-value">1.0</span>
+                    </div>
+                    <input type="range" id="transparency-strength" min="0.1" max="2.0" value="1.0" step="0.1">
+                    <p class="help-text">Opacity variation strength</p>
+                </div>
+
+                <!-- Multipass Rendering -->
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="enable-multipass">
+                        Multipass Rendering
+                    </label>
+                    <p class="help-text">Render multiple text layers for depth</p>
+                </div>
+                <div class="slider-control" id="multipass-control" style="display: none;">
+                    <div class="slider-header">
+                        <span class="slider-label">Multipass Layers</span>
+                        <span class="slider-value" id="multipass-layers-value">2</span>
+                    </div>
+                    <input type="range" id="multipass-layers" min="2" max="5" value="2" step="1">
+                    <p class="help-text">Number of rendering passes</p>
+                </div>
+
+                <!-- Stroke Outlines -->
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="enable-stroke">
+                        Stroke Outlines
+                    </label>
+                    <p class="help-text">Add outlines to characters in darker areas</p>
+                </div>
+                <div id="stroke-controls" style="display: none;">
+                    <div class="slider-control">
+                        <div class="slider-header">
+                            <span class="slider-label">Stroke Threshold</span>
+                            <span class="slider-value" id="stroke-threshold-value">100</span>
+                        </div>
+                        <input type="range" id="stroke-threshold" min="0" max="255" value="100" step="1">
+                        <p class="help-text">Darkness level for stroke application</p>
+                    </div>
+                    <div class="slider-control">
+                        <div class="slider-header">
+                            <span class="slider-label">Stroke Width</span>
+                            <span class="slider-value" id="stroke-width-value">1</span>
+                        </div>
+                        <input type="range" id="stroke-width" min="1" max="5" value="1" step="1">
+                        <p class="help-text">Thickness of stroke outline</p>
+                    </div>
+                </div>
+
+                <!-- Kerning Variation -->
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="enable-kerning">
+                        Kerning Variation
+                    </label>
+                    <p class="help-text">Vary character spacing based on image features</p>
+                </div>
+                <div class="slider-control" id="kerning-control" style="display: none;">
+                    <div class="slider-header">
+                        <span class="slider-label">Kerning Strength</span>
+                        <span class="slider-value" id="kerning-strength-value">3</span>
+                    </div>
+                    <input type="range" id="kerning-strength" min="1" max="10" value="3" step="1">
+                    <p class="help-text">Strength of spacing variation</p>
+                </div>
+            </div>
+
+            <!-- High Quality Generation Section -->
+            <div class="hq-section">
+                <h3>📸 Generate High Quality Image</h3>
+                <div class="info-notice">
+                    Generates full-resolution image with all advanced features. This will take 10-60 seconds depending on image size and enabled features.
+                </div>
+
+                <label for="hq-name" style="display: block; font-size: 13px; font-weight: 600; color: #b0b0b0; margin-bottom: 6px;">
+                    Image Name <span style="color: #ff6b6b;">*</span>
+                </label>
+                <input type="text" id="hq-name" class="name-input" placeholder="e.g., My Portrait" required />
+
+                <button id="generate-hq" style="width: 100%; margin: 0;">Generate High Quality</button>
+
+                <div id="hq-time" style="display: none; font-size: 12px; color: #a8ffa8; margin-top: 8px; text-align: center;">
+                    ⏱️ <span id="hq-time-value">0.0s</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview Panel -->
+        <div class="preview-panel">
+            <div class="preview-header">
+                <h2>Live Preview</h2>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+                    <span id="preview-mode-indicator" style="font-size: 11px; color: #888; font-style: italic;"></span>
+                    <span class="generation-time" id="generation-time"></span>
+                </div>
+            </div>
+
+            <div class="preview-container">
+                <div class="placeholder" id="placeholder">
+                    <h3>Select an Image and Enter Text</h3>
+                    <p>Choose a source image and provide text to see a live preview</p>
+                </div>
+                <img id="preview-image" style="display: none;" alt="Preview">
+            </div>
+
+            <div class="loading-overlay" id="loading-overlay">
+                <div class="loading-spinner"></div>
+                <div id="loading-message" style="margin-top: 20px; color: #fff; font-size: 14px; text-align: center;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let debounceTimer;
+        let isGenerating = false;
+        let currentImagePath = null;
+        let currentPreviewRequest = null; // Track active preview request for cancellation
+
+        // Get all controls
+        const imageSelect = document.getElementById('image-select');
+        const textSelect = document.getElementById('text-select');
+        const textInput = document.getElementById('text-input');
+        const previewImage = document.getElementById('preview-image');
+        const placeholder = document.getElementById('placeholder');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const generationTime = document.getElementById('generation-time');
+        const errorContainer = document.getElementById('error-container');
+        const previewModeIndicator = document.getElementById('preview-mode-indicator');
+        const loadingMessage = document.getElementById('loading-message');
+
+        // Sliders
+        const fontSize = document.getElementById('font-size');
+        const pixelSize = document.getElementById('pixel-size');
+        const threshold = document.getElementById('threshold');
+        const contrast = document.getElementById('contrast');
+        const lineSpacing = document.getElementById('line-spacing');
+        const textSpacing = document.getElementById('text-spacing');
+        const letterSpacing = document.getElementById('letter-spacing');
+        const scale = document.getElementById('scale');
+        const alignment = document.getElementById('alignment');
+        const grayscaleMap = document.getElementById('grayscale-map');
+
+        // Update slider value displays
+        fontSize.addEventListener('input', (e) => {
+            document.getElementById('font-size-value').textContent = e.target.value + 'px';
+            updatePreview();
+        });
+
+        pixelSize.addEventListener('input', (e) => {
+            document.getElementById('pixel-size-value').textContent = e.target.value;
+            updatePreview();
+        });
+
+        threshold.addEventListener('input', (e) => {
+            document.getElementById('threshold-value').textContent = e.target.value;
+            updatePreview();
+        });
+
+        contrast.addEventListener('input', (e) => {
+            document.getElementById('contrast-value').textContent = e.target.value;
+            updatePreview();
+        });
+
+        lineSpacing.addEventListener('input', (e) => {
+            document.getElementById('line-spacing-value').textContent = e.target.value + 'px';
+            updatePreview();
+        });
+
+        textSpacing.addEventListener('input', (e) => {
+            document.getElementById('text-spacing-value').textContent = e.target.value + 'px';
+            updatePreview();
+        });
+
+        letterSpacing.addEventListener('input', (e) => {
+            document.getElementById('letter-spacing-value').textContent = e.target.value;
+            updatePreview();
+        });
+
+        scale.addEventListener('input', (e) => {
+            document.getElementById('scale-value').textContent = e.target.value + 'x';
+            updatePreview();
+        });
+
+        // Update on select changes
+        imageSelect.addEventListener('change', (e) => {
+            currentImagePath = e.target.value;
+            updatePreview();
+        });
+
+        textSelect.addEventListener('change', (e) => {
+            if (e.target.value) {
+                textInput.value = e.target.value;
+                updatePreview();
+            }
+        });
+
+        textInput.addEventListener('input', () => {
+            updatePreview();
+        });
+
+        alignment.addEventListener('change', updatePreview);
+        grayscaleMap.addEventListener('change', updatePreview);
+
+        // Debounced preview update
+        function updatePreview() {
+            clearTimeout(debounceTimer);
+
+            // Use longer debounce for full quality mode (slower generation)
+            const debounceDelay = fullQualityPreview && fullQualityPreview.checked ? 1500 : 500;
+
+            debounceTimer = setTimeout(() => {
+                generatePreview();
+            }, debounceDelay); // Wait 500ms for fast mode, 1500ms for full quality
+        }
+
+        // Generate preview via API
+        async function generatePreview() {
+            // Don't generate preview if HQ generation is running
+            if (isGenerating) {
+                return;
+            }
+
+            // Cancel any in-flight preview request
+            if (currentPreviewRequest) {
+                console.log('⚠️ Cancelling previous preview request');
+                currentPreviewRequest.abort();
+                currentPreviewRequest = null;
+            }
+
+            // Validate inputs
+            const imagePath = imageSelect.value;
+            const text = textInput.value.trim();
+
+            if (!imagePath) {
+                showError('Please select an image');
+                return;
+            }
+
+            if (!text) {
+                showError('Please enter some text');
+                return;
+            }
+
+            // Clear any previous errors
+            errorContainer.innerHTML = '';
+
+            // Create abort controller for this request
+            currentPreviewRequest = new AbortController();
+            const requestStartTime = Date.now();
+
+            // Check if we should disable controls (only for full quality mode)
+            const isFullQualityMode = fullQualityPreview && fullQualityPreview.checked;
+
+            // Show loading state
+            isGenerating = true;
+            loadingOverlay.classList.add('active');
+
+            // Disable controls during full quality preview to prevent changes
+            if (isFullQualityMode) {
+                setControlsEnabled(false);
+                loadingMessage.textContent = 'Generating full quality preview... Controls are locked.';
+                console.log('🔒 Controls disabled during full quality preview');
+            } else {
+                loadingMessage.textContent = 'Generating fast preview...';
+            }
+
+            try {
+                // Collect all parameters
+                const params = {
+                    image_path: imagePath,
+                    text: text,
+                    font_size: parseInt(fontSize.value),
+                    pixel_size: parseInt(pixelSize.value),
+                    threshold: parseInt(threshold.value),
+                    contrast_factor: parseFloat(contrast.value),
+                    line_spacing: parseInt(lineSpacing.value),
+                    text_spacing: parseInt(textSpacing.value),
+                    letter_spacing: parseInt(letterSpacing.value),
+                    scale_multiplier: parseFloat(scale.value),
+                    text_alignment: alignment.value,
+                    grayscale_map: grayscaleMap.value
+                };
+
+                // Add advanced parameters if full quality preview is enabled
+                if (fullQualityPreview.checked) {
+                    params.use_advanced_features = true;
+                    params.enable_dithering = enableDithering.checked;
+                    params.dithering_levels = parseInt(ditheringLevels.value);
+                    params.enable_variable_weight = enableVariableWeight.checked;
+                    params.font_weight_variation = parseFloat(fontWeightVariation.value);
+                    params.enable_transparency = enableTransparency.checked;
+                    params.transparency_strength = parseFloat(transparencyStrength.value);
+                    params.enable_multipass = enableMultipass.checked;
+                    params.multipass_layers = parseInt(multipassLayers.value);
+                    params.enable_stroke = enableStroke.checked;
+                    params.stroke_threshold = parseInt(strokeThreshold.value);
+                    params.stroke_width = parseInt(strokeWidth.value);
+                    params.enable_kerning = enableKerning.checked;
+                    params.kerning_strength = parseInt(kerningStrength.value);
+
+                    // Set mode indicator
+                    const enabledFeatures = [];
+                    if (enableDithering.checked) enabledFeatures.push('Dithering');
+                    if (enableVariableWeight.checked) enabledFeatures.push('Variable Weight');
+                    if (enableTransparency.checked) enabledFeatures.push('Transparency');
+                    if (enableMultipass.checked) enabledFeatures.push('Multipass');
+                    if (enableStroke.checked) enabledFeatures.push('Stroke');
+                    if (enableKerning.checked) enabledFeatures.push('Kerning');
+
+                    previewModeIndicator.textContent = enabledFeatures.length > 0
+                        ? `Full Quality: ${enabledFeatures.join(', ')}`
+                        : 'Full Quality Mode (no features enabled)';
+                    previewModeIndicator.style.color = '#4a9eff';
+
+                    // Debug logging
+                    console.log('Full Quality Preview Enabled - Advanced Features:', {
+                        dithering: enableDithering.checked,
+                        variable_weight: enableVariableWeight.checked,
+                        transparency: enableTransparency.checked,
+                        multipass: enableMultipass.checked,
+                        stroke: enableStroke.checked,
+                        kerning: enableKerning.checked
+                    });
+                } else {
+                    previewModeIndicator.textContent = 'Fast Preview Mode';
+                    previewModeIndicator.style.color = '#888';
+                    console.log('Fast Preview Mode - Advanced features disabled');
+                }
+
+                // Make API request with abort signal
+                console.log('🚀 Starting preview request...');
+                const response = await fetch('{% url "ergot:preview_api" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify(params),
+                    signal: currentPreviewRequest.signal
+                });
+
+                const data = await response.json();
+
+                const requestEndTime = Date.now();
+                const requestDuration = ((requestEndTime - requestStartTime) / 1000).toFixed(2);
+                console.log(`✅ Preview request completed in ${requestDuration}s (server: ${data.generation_time})`);
+
+                if (data.success) {
+                    // Update preview image
+                    previewImage.src = data.image_data;
+                    previewImage.style.display = 'block';
+                    placeholder.style.display = 'none';
+                    generationTime.textContent = `Generated in ${data.generation_time}`;
+                } else {
+                    showError(data.error || 'Failed to generate preview');
+                }
+            } catch (error) {
+                // Check if this was an abort (user made new changes)
+                if (error.name === 'AbortError') {
+                    console.log('🔄 Preview request cancelled (new request started)');
+                    // Don't show error for cancelled requests - this is normal behavior
+                } else {
+                    console.error('❌ Preview generation error:', error);
+                    showError('Network error: ' + error.message);
+                }
+            } finally {
+                isGenerating = false;
+                loadingOverlay.classList.remove('active');
+                loadingMessage.textContent = '';
+                currentPreviewRequest = null;
+
+                // Re-enable controls if they were disabled
+                if (isFullQualityMode) {
+                    setControlsEnabled(true);
+                    console.log('🔓 Controls re-enabled');
+                }
+            }
+        }
+
+        function showError(message) {
+            errorContainer.innerHTML = `<div class="error-message">${message}</div>`;
+        }
+
+        // Advanced controls toggle
+        function toggleAdvanced() {
+            const advancedControls = document.getElementById('advanced-controls');
+            const advancedToggle = document.getElementById('advanced-toggle');
+            if (advancedControls.style.display === 'none') {
+                advancedControls.style.display = 'block';
+                advancedToggle.textContent = '▼';
+            } else {
+                advancedControls.style.display = 'none';
+                advancedToggle.textContent = '▶';
+            }
+        }
+
+        // Advanced controls - Get elements
+        const fullQualityPreview = document.getElementById('full-quality-preview');
+        const fullPreviewWarning = document.getElementById('full-preview-warning');
+        const enableDithering = document.getElementById('enable-dithering');
+        const ditheringLevels = document.getElementById('dithering-levels');
+        const enableVariableWeight = document.getElementById('enable-variable-weight');
+        const fontWeightVariation = document.getElementById('font-weight-variation');
+        const enableTransparency = document.getElementById('enable-transparency');
+        const transparencyStrength = document.getElementById('transparency-strength');
+        const enableMultipass = document.getElementById('enable-multipass');
+        const multipassLayers = document.getElementById('multipass-layers');
+        const enableStroke = document.getElementById('enable-stroke');
+        const strokeThreshold = document.getElementById('stroke-threshold');
+        const strokeWidth = document.getElementById('stroke-width');
+        const enableKerning = document.getElementById('enable-kerning');
+        const kerningStrength = document.getElementById('kerning-strength');
+
+        // Full Quality Preview toggle
+        const noFeaturesWarning = document.getElementById('no-features-warning');
+
+        function checkAdvancedFeaturesStatus() {
+            // Check if any advanced features are enabled
+            const anyFeatureEnabled = enableDithering.checked || enableVariableWeight.checked ||
+                                     enableTransparency.checked || enableMultipass.checked ||
+                                     enableStroke.checked || enableKerning.checked;
+
+            // Show warning if full quality is on but no features are enabled
+            if (fullQualityPreview.checked && !anyFeatureEnabled) {
+                noFeaturesWarning.style.display = 'block';
+            } else {
+                noFeaturesWarning.style.display = 'none';
+            }
+        }
+
+        fullQualityPreview.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                fullPreviewWarning.style.display = 'block';
+            } else {
+                fullPreviewWarning.style.display = 'none';
+                noFeaturesWarning.style.display = 'none';
+            }
+            checkAdvancedFeaturesStatus();
+            // Trigger preview update with new mode
+            updatePreview();
+        });
+
+        // Advanced controls - Toggle sub-controls
+        enableDithering.addEventListener('change', (e) => {
+            document.getElementById('dithering-levels-control').style.display = e.target.checked ? 'block' : 'none';
+            checkAdvancedFeaturesStatus();
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        enableVariableWeight.addEventListener('change', (e) => {
+            document.getElementById('font-weight-control').style.display = e.target.checked ? 'block' : 'none';
+            checkAdvancedFeaturesStatus();
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        enableTransparency.addEventListener('change', (e) => {
+            document.getElementById('transparency-control').style.display = e.target.checked ? 'block' : 'none';
+            checkAdvancedFeaturesStatus();
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        enableMultipass.addEventListener('change', (e) => {
+            document.getElementById('multipass-control').style.display = e.target.checked ? 'block' : 'none';
+            checkAdvancedFeaturesStatus();
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        enableStroke.addEventListener('change', (e) => {
+            document.getElementById('stroke-controls').style.display = e.target.checked ? 'block' : 'none';
+            checkAdvancedFeaturesStatus();
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        enableKerning.addEventListener('change', (e) => {
+            document.getElementById('kerning-control').style.display = e.target.checked ? 'block' : 'none';
+            checkAdvancedFeaturesStatus();
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        // Advanced controls - Value display updates
+        ditheringLevels.addEventListener('input', (e) => {
+            document.getElementById('dithering-levels-value').textContent = e.target.value;
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        fontWeightVariation.addEventListener('input', (e) => {
+            document.getElementById('font-weight-value').textContent = e.target.value;
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        transparencyStrength.addEventListener('input', (e) => {
+            document.getElementById('transparency-strength-value').textContent = e.target.value;
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        multipassLayers.addEventListener('input', (e) => {
+            document.getElementById('multipass-layers-value').textContent = e.target.value;
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        strokeThreshold.addEventListener('input', (e) => {
+            document.getElementById('stroke-threshold-value').textContent = e.target.value;
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        strokeWidth.addEventListener('input', (e) => {
+            document.getElementById('stroke-width-value').textContent = e.target.value;
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        kerningStrength.addEventListener('input', (e) => {
+            document.getElementById('kerning-strength-value').textContent = e.target.value;
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        // Generate High Quality button
+        const generateHqBtn = document.getElementById('generate-hq');
+        const hqNameInput = document.getElementById('hq-name');
+        const hqTimeDisplay = document.getElementById('hq-time');
+        const hqTimeValue = document.getElementById('hq-time-value');
+
+        // Function to disable/enable all controls
+        function setControlsEnabled(enabled, clearDebounce = true) {
+            // Disable all inputs, selects, and buttons except during generation
+            const allInputs = document.querySelectorAll('input, select, textarea, button');
+            allInputs.forEach(el => {
+                el.disabled = !enabled;
+            });
+
+            // Clear debounce timer when disabling (prevents queued previews)
+            if (!enabled && clearDebounce) {
+                clearTimeout(debounceTimer);
+            }
+        }
+
+        generateHqBtn.addEventListener('click', async () => {
+            // Validate inputs
+            const imagePath = imageSelect.value;
+            const text = textInput.value.trim();
+            const customName = hqNameInput.value.trim();
+
+            if (!imagePath) {
+                showError('Please select an image');
+                return;
+            }
+
+            if (!text) {
+                showError('Please enter some text');
+                return;
+            }
+
+            if (!customName) {
+                showError('Please enter a name for the image');
+                return;
+            }
+
+            // Clear any previous errors
+            errorContainer.innerHTML = '';
+            hqTimeDisplay.style.display = 'none';
+
+            // Disable all controls during generation
+            isGenerating = true;
+            setControlsEnabled(false);
+            generateHqBtn.textContent = 'Generating...';
+            loadingOverlay.classList.add('active');
+            loadingMessage.textContent = 'Generating high quality image... This may take 10-60 seconds.';
+
+            try {
+                // Collect all parameters (basic + advanced)
+                const params = {
+                    image_path: imagePath,
+                    text: text,
+                    custom_name: customName,
+                    font_size: parseInt(fontSize.value),
+                    pixel_size: parseInt(pixelSize.value),
+                    threshold: parseInt(threshold.value),
+                    contrast_factor: parseFloat(contrast.value),
+                    line_spacing: parseInt(lineSpacing.value),
+                    text_spacing: parseInt(textSpacing.value),
+                    letter_spacing: parseInt(letterSpacing.value),
+                    scale_multiplier: parseFloat(scale.value),
+                    text_alignment: alignment.value,
+                    grayscale_map: grayscaleMap.value,
+                    // Advanced parameters
+                    enable_dithering: enableDithering.checked,
+                    dithering_levels: parseInt(ditheringLevels.value),
+                    enable_variable_weight: enableVariableWeight.checked,
+                    font_weight_variation: parseFloat(fontWeightVariation.value),
+                    enable_transparency: enableTransparency.checked,
+                    transparency_strength: parseFloat(transparencyStrength.value),
+                    enable_multipass: enableMultipass.checked,
+                    multipass_layers: parseInt(multipassLayers.value),
+                    enable_stroke: enableStroke.checked,
+                    stroke_threshold: parseInt(strokeThreshold.value),
+                    stroke_width: parseInt(strokeWidth.value),
+                    enable_kerning: enableKerning.checked,
+                    kerning_strength: parseInt(kerningStrength.value)
+                };
+
+                // Call generate-and-view API (generates image and returns redirect URL)
+                const response = await fetch('{% url "ergot:generate_and_view" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify(params)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    console.log('✅ Generation successful, redirecting to:', data.redirect_url);
+                    // Keep loading state while redirecting
+                    loadingMessage.textContent = 'Success! Redirecting to results page...';
+                    // Redirect to results page
+                    window.location.href = data.redirect_url;
+                    // Don't re-enable controls - we're leaving the page
+                } else {
+                    showError(data.error || 'Failed to generate high-quality image');
+                    // Re-enable controls on error
+                    isGenerating = false;
+                    setControlsEnabled(true);
+                    generateHqBtn.textContent = 'Generate High Quality';
+                    loadingOverlay.classList.remove('active');
+                    loadingMessage.textContent = '';
+                }
+            } catch (error) {
+                console.error('HQ generation error:', error);
+                showError('Network error: ' + error.message);
+                // Re-enable controls on error
+                isGenerating = false;
+                setControlsEnabled(true);
+                generateHqBtn.textContent = 'Generate High Quality';
+                loadingOverlay.classList.remove('active');
+                loadingMessage.textContent = '';
+            }
+        });
+
+        // Initialize if image/text are pre-selected
+        {% if selected_image and selected_text %}
+        currentImagePath = '{{ selected_image.image.path }}';
+        updatePreview();
+        {% endif %}
+
+        // Load saved parameters if coming from "Modify" button
+        {% if saved_params %}
+        console.log('Loading saved parameters from previous generation...');
+
+        // Set text input
+        textInput.value = `{{ saved_params.text|escapejs }}`;
+
+        // Set image path if we found the image
+        {% if selected_image %}
+        imageSelect.value = '{{ selected_image.image.path }}';
+        currentImagePath = '{{ selected_image.image.path }}';
+        {% endif %}
+
+        // Set all basic parameters
+        fontSize.value = {{ saved_params.font_size }};
+        document.getElementById('font-size-value').textContent = {{ saved_params.font_size }} + 'px';
+
+        pixelSize.value = {{ saved_params.pixel_size }};
+        document.getElementById('pixel-size-value').textContent = {{ saved_params.pixel_size }};
+
+        threshold.value = {{ saved_params.threshold }};
+        document.getElementById('threshold-value').textContent = {{ saved_params.threshold }};
+
+        contrast.value = {{ saved_params.contrast_factor }};
+        document.getElementById('contrast-value').textContent = {{ saved_params.contrast_factor }};
+
+        lineSpacing.value = {{ saved_params.line_spacing }};
+        document.getElementById('line-spacing-value').textContent = {{ saved_params.line_spacing }} + 'px';
+
+        textSpacing.value = {{ saved_params.text_spacing }};
+        document.getElementById('text-spacing-value').textContent = {{ saved_params.text_spacing }} + 'px';
+
+        letterSpacing.value = {{ saved_params.letter_spacing }};
+        document.getElementById('letter-spacing-value').textContent = {{ saved_params.letter_spacing }};
+
+        scale.value = {{ saved_params.scale_multiplier }};
+        document.getElementById('scale-value').textContent = {{ saved_params.scale_multiplier }} + 'x';
+
+        alignment.value = '{{ saved_params.text_alignment }}';
+        grayscaleMap.value = '{{ saved_params.grayscale_map }}';
+
+        // Set advanced parameters
+        enableDithering.checked = {{ saved_params.enable_dithering|yesno:"true,false" }};
+        if (enableDithering.checked) {
+            document.getElementById('dithering-levels-control').style.display = 'block';
+        }
+        ditheringLevels.value = {{ saved_params.dithering_levels }};
+        document.getElementById('dithering-levels-value').textContent = {{ saved_params.dithering_levels }};
+
+        enableVariableWeight.checked = {{ saved_params.enable_variable_weight|yesno:"true,false" }};
+        if (enableVariableWeight.checked) {
+            document.getElementById('font-weight-control').style.display = 'block';
+        }
+        fontWeightVariation.value = {{ saved_params.font_weight_variation }};
+        document.getElementById('font-weight-value').textContent = {{ saved_params.font_weight_variation }};
+
+        enableTransparency.checked = {{ saved_params.enable_transparency|yesno:"true,false" }};
+        if (enableTransparency.checked) {
+            document.getElementById('transparency-control').style.display = 'block';
+        }
+        transparencyStrength.value = {{ saved_params.transparency_strength }};
+        document.getElementById('transparency-strength-value').textContent = {{ saved_params.transparency_strength }};
+
+        enableMultipass.checked = {{ saved_params.enable_multipass|yesno:"true,false" }};
+        if (enableMultipass.checked) {
+            document.getElementById('multipass-control').style.display = 'block';
+        }
+        multipassLayers.value = {{ saved_params.multipass_layers }};
+        document.getElementById('multipass-layers-value').textContent = {{ saved_params.multipass_layers }};
+
+        enableStroke.checked = {{ saved_params.enable_stroke|yesno:"true,false" }};
+        if (enableStroke.checked) {
+            document.getElementById('stroke-controls').style.display = 'block';
+        }
+        strokeThreshold.value = {{ saved_params.stroke_threshold }};
+        document.getElementById('stroke-threshold-value').textContent = {{ saved_params.stroke_threshold }};
+        strokeWidth.value = {{ saved_params.stroke_width }};
+        document.getElementById('stroke-width-value').textContent = {{ saved_params.stroke_width }};
+
+        enableKerning.checked = {{ saved_params.enable_kerning|yesno:"true,false" }};
+        if (enableKerning.checked) {
+            document.getElementById('kerning-control').style.display = 'block';
+        }
+        kerningStrength.value = {{ saved_params.kerning_strength }};
+        document.getElementById('kerning-strength-value').textContent = {{ saved_params.kerning_strength }};
+
+        // Set the name field
+        hqNameInput.value = '{{ saved_params.custom_name|escapejs }}';
+
+        // Generate preview with loaded parameters
+        if (currentImagePath && textInput.value) {
+            console.log('Generating preview with loaded parameters...');
+            updatePreview();
+        }
+
+        console.log('✅ Parameters loaded successfully!');
+        {% endif %}
+    </script>
+</body>
+</html>
