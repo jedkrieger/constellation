@@ -256,8 +256,19 @@
                     audio: false
                 });
                 video.srcObject = stream;
+
+                // Wait for video to be ready
+                await new Promise(resolve => {
+                    video.onloadedmetadata = () => {
+                        video.play();
+                        resolve();
+                    };
+                });
+
                 cameraIndicator.classList.add('active');
                 loading.style.display = 'none';
+
+                console.log('Camera initialized:', video.videoWidth, 'x', video.videoHeight);
             } catch (err) {
                 console.error('Error accessing camera:', err);
                 loading.innerHTML = '<p>Error: Could not access camera. Please grant permission.</p>';
@@ -379,6 +390,13 @@
                 // ============================================================
                 // STEP 2: Capture current video frame to canvas
                 // ============================================================
+                // Ensure video is ready (has dimensions)
+                if (!video.videoWidth || !video.videoHeight) {
+                    console.warn('Video not ready, skipping frame');
+                    isProcessing = false;
+                    return;
+                }
+
                 const canvas = document.createElement('canvas');
                 canvas.width = video.videoWidth;
                 canvas.height = video.videoHeight;

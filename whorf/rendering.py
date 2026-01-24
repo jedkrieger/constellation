@@ -31,6 +31,36 @@ import logging
 # Configure logging for debugging
 logger = logging.getLogger(__name__)
 
+# Font cache to avoid reloading font on every frame
+_font_cache = {}
+
+
+def _get_cached_font(font_size):
+    """
+    Get a cached font or load and cache it if not already loaded.
+
+    This dramatically improves performance by avoiding font file I/O on every frame.
+    Fonts are cached by size, so different sizes are loaded only once each.
+
+    Args:
+        font_size (int): Font size in pixels
+
+    Returns:
+        ImageFont: Cached or newly loaded font object
+    """
+    if font_size not in _font_cache:
+        try:
+            # Try to load system font (macOS path)
+            _font_cache[font_size] = ImageFont.truetype(
+                '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
+                font_size
+            )
+        except:
+            # Fallback to default font if system font not available
+            _font_cache[font_size] = ImageFont.load_default()
+
+    return _font_cache[font_size]
+
 
 def render_realtime_frame(frame_array, text, settings):
     """
@@ -131,15 +161,10 @@ def render_realtime_frame(frame_array, text, settings):
         draw = ImageDraw.Draw(output, 'RGBA' if settings.enable_transparency else 'RGB')
 
         # ============================================================
-        # STEP 7: Load Font
+        # STEP 7: Get Cached Font
         # ============================================================
-        font_size = settings.font_size
-        try:
-            # Try to load system font (macOS path)
-            font = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf', font_size)
-        except:
-            # Fallback to default font if system font not available
-            font = ImageFont.load_default()
+        # Use cached font to avoid expensive disk I/O on every frame
+        font = _get_cached_font(settings.font_size)
 
         # ============================================================
         # STEP 8: Prepare Text Buffer
