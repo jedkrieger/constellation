@@ -10,7 +10,7 @@ class Text(models.Model):
 
 class Image(models.Model):
     name = models.CharField(max_length=255)  # Name of the image
-    image = models.ImageField(upload_to='my_app/media/uploaded_images/')  # Image stored in app-level media folder
+    image = models.ImageField(upload_to='uploaded_images/')  # Image stored in media folder
 
     def __str__(self):
         return self.name
@@ -18,7 +18,7 @@ class Image(models.Model):
 
 class GeneratedImage(models.Model):
     name = models.CharField(max_length=255)  # Name of the generated image
-    image = models.ImageField(upload_to='my_app/media/generated_images/')  # Generated image stored in app-level media folder
+    image = models.ImageField(upload_to='generated_images/')  # Generated image stored in media folder
     original_image = models.ForeignKey(Image, on_delete=models.CASCADE)  # Reference to original image
     text = models.ForeignKey(Text, on_delete=models.CASCADE)  # Reference to text used
     font_size = models.IntegerField(default=10)  # Font size

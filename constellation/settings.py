@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'blog.apps.BlogConfig',
     'corosolus.apps.CorosolusConfig',
     'ergot.apps.ErgotConfig',
+    'lexicon.apps.LexiconConfig',
 ]
 
 MIDDLEWARE = [
