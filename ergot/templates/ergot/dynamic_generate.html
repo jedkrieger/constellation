@@ -587,6 +587,23 @@
                     <input type="range" id="kerning-strength" min="1" max="10" value="3" step="1">
                     <p class="help-text">Strength of spacing variation</p>
                 </div>
+
+                <!-- Curved Text -->
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="enable-curved-text">
+                        Curved Text
+                    </label>
+                    <p class="help-text">Make text lines curve to follow facial features (eyes, lips, contours)</p>
+                </div>
+                <div class="slider-control" id="curved-text-control" style="display: none;">
+                    <div class="slider-header">
+                        <span class="slider-label">Curve Influence Radius</span>
+                        <span class="slider-value" id="curve-influence-radius-value">30px</span>
+                    </div>
+                    <input type="range" id="curve-influence-radius" min="10" max="100" value="30" step="1">
+                    <p class="help-text">Distance to search for contours (larger = smoother curves)</p>
+                </div>
             </div>
 
             <!-- High Quality Generation Section -->
@@ -822,6 +839,8 @@
                     params.stroke_width = parseInt(strokeWidth.value);
                     params.enable_kerning = enableKerning.checked;
                     params.kerning_strength = parseInt(kerningStrength.value);
+                    params.use_curved_text = enableCurvedText.checked;
+                    params.curve_influence_radius = parseInt(curveInfluenceRadius.value);
 
                     // Set mode indicator
                     const enabledFeatures = [];
@@ -831,6 +850,7 @@
                     if (enableMultipass.checked) enabledFeatures.push('Multipass');
                     if (enableStroke.checked) enabledFeatures.push('Stroke');
                     if (enableKerning.checked) enabledFeatures.push('Kerning');
+                    if (enableCurvedText.checked) enabledFeatures.push('Curved Text');
 
                     previewModeIndicator.textContent = enabledFeatures.length > 0
                         ? `Full Quality: ${enabledFeatures.join(', ')}`
@@ -844,7 +864,8 @@
                         transparency: enableTransparency.checked,
                         multipass: enableMultipass.checked,
                         stroke: enableStroke.checked,
-                        kerning: enableKerning.checked
+                        kerning: enableKerning.checked,
+                        curved_text: enableCurvedText.checked
                     });
                 } else {
                     previewModeIndicator.textContent = 'Fast Preview Mode';
@@ -935,6 +956,8 @@
         const strokeWidth = document.getElementById('stroke-width');
         const enableKerning = document.getElementById('enable-kerning');
         const kerningStrength = document.getElementById('kerning-strength');
+        const enableCurvedText = document.getElementById('enable-curved-text');
+        const curveInfluenceRadius = document.getElementById('curve-influence-radius');
 
         // Full Quality Preview toggle
         const noFeaturesWarning = document.getElementById('no-features-warning');
@@ -943,7 +966,7 @@
             // Check if any advanced features are enabled
             const anyFeatureEnabled = enableDithering.checked || enableVariableWeight.checked ||
                                      enableTransparency.checked || enableMultipass.checked ||
-                                     enableStroke.checked || enableKerning.checked;
+                                     enableStroke.checked || enableKerning.checked || enableCurvedText.checked;
 
             // Show warning if full quality is on but no features are enabled
             if (fullQualityPreview.checked && !anyFeatureEnabled) {
@@ -1002,6 +1025,12 @@
             if (fullQualityPreview.checked) updatePreview();
         });
 
+        enableCurvedText.addEventListener('change', (e) => {
+            document.getElementById('curved-text-control').style.display = e.target.checked ? 'block' : 'none';
+            checkAdvancedFeaturesStatus();
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
         // Advanced controls - Value display updates
         ditheringLevels.addEventListener('input', (e) => {
             document.getElementById('dithering-levels-value').textContent = e.target.value;
@@ -1035,6 +1064,11 @@
 
         kerningStrength.addEventListener('input', (e) => {
             document.getElementById('kerning-strength-value').textContent = e.target.value;
+            if (fullQualityPreview.checked) updatePreview();
+        });
+
+        curveInfluenceRadius.addEventListener('input', (e) => {
+            document.getElementById('curve-influence-radius-value').textContent = e.target.value + 'px';
             if (fullQualityPreview.checked) updatePreview();
         });
 
@@ -1119,7 +1153,9 @@
                     stroke_threshold: parseInt(strokeThreshold.value),
                     stroke_width: parseInt(strokeWidth.value),
                     enable_kerning: enableKerning.checked,
-                    kerning_strength: parseInt(kerningStrength.value)
+                    kerning_strength: parseInt(kerningStrength.value),
+                    use_curved_text: enableCurvedText.checked,
+                    curve_influence_radius: parseInt(curveInfluenceRadius.value)
                 };
 
                 // Call generate-and-view API (generates image and returns redirect URL)
@@ -1253,6 +1289,13 @@
         }
         kerningStrength.value = {{ saved_params.kerning_strength }};
         document.getElementById('kerning-strength-value').textContent = {{ saved_params.kerning_strength }};
+
+        enableCurvedText.checked = {{ saved_params.use_curved_text|yesno:"true,false" }};
+        if (enableCurvedText.checked) {
+            document.getElementById('curved-text-control').style.display = 'block';
+        }
+        curveInfluenceRadius.value = {{ saved_params.curve_influence_radius }};
+        document.getElementById('curve-influence-radius-value').textContent = {{ saved_params.curve_influence_radius }} + 'px';
 
         // Set the name field
         hqNameInput.value = '{{ saved_params.custom_name|escapejs }}';

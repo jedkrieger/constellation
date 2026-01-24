@@ -325,6 +325,28 @@ class GenerateImageForm(forms.Form):
         help_text="Maximum spacing adjustment in pixels (1-10). Darker = tighter spacing"
     )
 
+    # ------------------------------------------------------------------------
+    # CURVED TEXT
+    # Makes horizontal text lines curve when they encounter facial features
+    # Lines follow contours of eyes, lips, hairlines while maintaining
+    # overall horizontal direction
+    # ------------------------------------------------------------------------
+
+    use_curved_text = forms.BooleanField(
+        initial=False,
+        required=False,
+        label="Enable Curved Text",
+        help_text="Make text lines curve to follow facial features (eyes, lips, contours)"
+    )
+
+    curve_influence_radius = forms.IntegerField(
+        initial=30,
+        min_value=10,
+        max_value=100,
+        label="Curve Influence Radius",
+        help_text="Distance in pixels to search for contours (10-100). Larger = smoother curves"
+    )
+
 
 class SaveImageForm(forms.Form):
     """
